@@ -28,10 +28,13 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/studio.tgz
           ls -l /tmp/studio.tgz
-          tar -tzf /tmp/studio.tgz | grep -qx 'tools/prepare.py'
-          tar -tzf /tmp/studio.tgz | grep -qx 'AGENTS.md'
+          tar -tzf /tmp/studio.tgz > /tmp/studio-list.txt
+          grep -qx 'tools/prepare.py' /tmp/studio-list.txt
+          grep -qx 'AGENTS.md' /tmp/studio-list.txt
           tar -xzf /tmp/studio.tgz -C .
-          test -f tools/prepare.py && test -f AGENTS.md && test -f .github/workflows/render.yml
+          test -f tools/prepare.py
+          test -f AGENTS.md
+          test -f .github/workflows/render.yml
 
       - name: Commit and push
         run: |
