@@ -1,0 +1,43 @@
+name: Bootstrap studio files (one time)
+
+# One-time helper: copies the studio snapshot from a temporary tarball link into the repository.
+# Start it by hand: Actions -> "Bootstrap studio files (one time)" -> Run workflow -> paste the link.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Direct download link of studio.tgz"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and extract the studio snapshot
+        env:
+          URL: ${{ inputs.url }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/studio.tgz
+          ls -l /tmp/studio.tgz
+          tar -tzf /tmp/studio.tgz | grep -qx 'tools/prepare.py'
+          tar -tzf /tmp/studio.tgz | grep -qx 'AGENTS.md'
+          tar -xzf /tmp/studio.tgz -C .
+          test -f tools/prepare.py && test -f AGENTS.md && test -f .github/workflows/render.yml
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add the video studio files (engine, tools, skill, sample project)"
+          git push origin HEAD:main
