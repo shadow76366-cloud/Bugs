@@ -165,7 +165,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: part-${{ matrix.part.index }}
-          path: out/parts/part-${{ matrix.part.index }}.mp4
+          path: out/parts/part-*.mp4
           if-no-files-found: error
           retention-days: 3
 
