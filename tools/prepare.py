@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Turns a project into a render-ready state and plans the parallel render parts.
+
+usage: python tools/prepare.py <project>
+
+Steps:
+  1. Voice-over: uses projects/<name>/audio/voice.* or narration.wav when present;
+     otherwise makes one with Piper text-to-speech (offline, free).
+  2. Word times: scripts/align.py -> projects/<name>/words.json
+  3. Voice check: scripts/voice_check.py (report only)
+  4. Captions and shots: scripts/build-video.ts -> projects/<name>/final.json, sounds.json
+  5. Sound mix: scripts/mix_audio.py -> public/audio/<name>.wav
+  6. Parts plan: prep/parts.json  {project, total_frames, fps, width, height, audio, parts: [{index, start, end}]}
+
+Environment (all optional):
+  VOICE            Piper voice id (default en_US-ryan-high); see https://huggingface.co/rhasspy/piper-voices
+  LENGTH_SCALE     Piper speed; 1.0 = normal, smaller = faster (default 1.0)
+  SENTENCE_SILENCE Piper pause between sentences in seconds (default 0.35)
+  PARTS            number of parts; 0 = choose from FRAMES_PER_PART (default 0)
+  FRAMES_PER_PART  target frames per part when PARTS=0 (default 120)
+  MAX_PARTS        cap on automatic parts (default 20 = free-plan parallel job limit)
+  PIPER_CACHE      where voice models are kept (default ~/.cache/piper)
+When GITHUB_OUTPUT is set, writes matrix, max_parallel, total_frames, width, height, audio.
+"""
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FPS = 30
+VERSION = "4.0.545"
+VOICE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
+
+
+def say(msg: str) -> None:
+    print(f"\n== {msg}", flush=True)
+
+
+def run(cmd, check=True, **kw):
+    print("+ " + " ".join(str(c) for c in cmd), flush=True)
+    return subprocess.run([str(c) for c in cmd], cwd=ROOT, check=check, **kw)
+
+
+def gf_output(**values) -> None:
+    out = os.environ.get("GITHUB_OUTPUT")
+    if not out:
+        return
+    with open(out, "a", encoding="utf-8") as f:
+        for k, v in values.items():
+            f.write(f"{k}={v}\n")
+
+
+def convert(src: Path, dst: Path) -> None:
+    import imageio_ffmpeg
+
+    print(f"converting {src.name} -> {dst.name}", flush=True)
+    run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-i", src, "-ac", "1", "-ar", "48000", dst])
+
+
+def piper_model(voice: str) -> Path:
+    m = re.fullmatch(r"([a-z]{2})_([A-Z]{2})-([a-z_]+)-(x_low|low|medium|high)", voice)
+    if not m:
+        raise SystemExit(f"voice '{voice}' is not a Piper voice id like en_US-ryan-high (see {VOICE_URL})")
+    lang, region, name, quality = m.groups()
+    cache = Path(os.environ.get("PIPER_CACHE") or Path.home() / ".cache" / "piper") / voice
+    cache.mkdir(parents=True, exist_ok=True)
+    base = f"{VOICE_URL}/{lang}/{lang}_{region}/{name}/{quality}/{voice}"
+    for ext in (".onnx", ".onnx.json"):
+        p = cache / (voice + ext)
+        if p.exists() and p.stat().st_size > 1000:
+            continue
+        print(f"downloading {p.name} ...", flush=True)
+        try:
+            urllib.request.urlretrieve(base + ext, p)
+        except Exception as e:  # noqa: BLE001
+            raise SystemExit(f"could not download {base + ext}: {e}")
+    return cache / (voice + ".onnx")
+
+
+def make_voice(proj: Path, name: str, voice: str) -> None:
+    script = proj / "script.txt"
+    text = " ".join(script.read_text(encoding="utf-8").split())
+    model = piper_model(voice)
+    piper = Path(sys.executable).parent / "piper"
+    cmd = [str(piper if piper.exists() else shutil.which("piper") or "piper"), "-m", str(model),
+           "-f", str(proj / "audio" / "narration.wav"),
+           "--length-scale", os.environ.get("LENGTH_SCALE") or "1.0",
+           "--sentence-silence", os.environ.get("SENTENCE_SILENCE") or "0.35"]
+    print(f"text-to-speech: Piper voice {voice}", flush=True)
+    run(cmd, input=text.encode("utf-8"))
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    name = sys.argv[1].strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise SystemExit(f"project name '{name}' must use only lowercase letters, digits and hyphens")
+    proj = ROOT / "projects" / name
+    if not proj.is_dir():
+        have = sorted(p.name for p in (ROOT / "projects").iterdir() if p.is_dir())
+        raise SystemExit(f"projects/{name} does not exist. Projects: {', '.join(have)}")
+    for need in ("script.txt", "story.json"):
+        if not (proj / need).is_file():
+            raise SystemExit(f"projects/{name}/{need} is missing")
+
+    audio_dir = proj / "audio"
+    audio_dir.mkdir(exist_ok=True)
+    narr = audio_dir / "narration.wav"
+    py = sys.executable
+
+    say("1/6 voice-over")
+    own = next((audio_dir / f"voice.{e}" for e in ("wav", "m4a", "mp3", "ogg", "webm") if (audio_dir / f"voice.{e}").exists()), None)
+    if own is not None and own.suffix != ".wav":
+        convert(own, narr)
+        print(f"using your recording {own.relative_to(ROOT)}", flush=True)
+    elif own is not None:
+        shutil.copyfile(own, narr)
+        print(f"using your recording {own.relative_to(ROOT)}", flush=True)
+    elif narr.exists():
+        print(f"using existing {narr.relative_to(ROOT)}", flush=True)
+    else:
+        voice = os.environ.get("VOICE") or "en_US-ryan-high"
+        make_voice(proj, name, voice)
+
+    say("2/6 word times (align.py)")
+    run([py, "scripts/align.py", narr, proj / "script.txt", proj / "words.json"])
+
+    say("3/6 voice check (report only)")
+    run([py, "scripts/voice_check.py", narr, proj / "words.json"], check=False)
+
+    say("4/6 captions and shots (build-video.ts)")
+    run(["npx", "tsx", "scripts/build-video.ts", f"projects/{name}"])
+
+    say("5/6 sound mix (mix_audio.py)")
+    music = audio_dir / "music.wav"
+    if not music.exists():
+        for ext in ("m4a", "mp3", "ogg", "webm"):
+            if (audio_dir / f"music.{ext}").exists():
+                convert(audio_dir / f"music.{ext}", music)
+                break
+    out_wav = ROOT / "public" / "audio" / f"{name}.wav"
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    mix_cmd = [py, "scripts/mix_audio.py", narr, proj / "words.json", out_wav,
+               "--sounds", proj / "sounds.json", "--sfx-dir", "sfx"]
+    if music.exists():
+        mix_cmd += ["--music", music]
+    run(mix_cmd)
+
+    say("6/6 parts plan")
+    fin = json.loads((proj / "final.json").read_text(encoding="utf-8"))
+    shots = fin["shots"]
+    total = int(sum(s["frames"] for s in shots["shots"]))
+    width, height = int(shots["width"]), int(shots["height"])
+    want = int(os.environ.get("PARTS") or 0)
+    per = max(1, int(os.environ.get("FRAMES_PER_PART") or 120))
+    cap = max(1, int(os.environ.get("MAX_PARTS") or 20))
+    n = want if want > 0 else min(cap, math.ceil(total / per))
+    n = max(1, min(n, total, 60))
+    size = math.ceil(total / n)  # equal parts; only the last one may be shorter
+    parts, start = [], 0
+    for i in range(n):
+        if start >= total:
+            break
+        end = min(total - 1, start + size - 1)
+        parts.append({"index": i + 1, "start": start, "end": end})
+        start = end + 1
+    plan = {"project": name, "fps": FPS, "width": width, "height": height, "total_frames": total,
+            "audio": f"public/audio/{name}.wav", "parts": parts}
+    prep = ROOT / "prep"
+    prep.mkdir(exist_ok=True)
+    (prep / "parts.json").write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    matrix = {"part": parts}
+    max_parallel = str(min(len(parts), int(os.environ.get("MAX_PARALLEL") or 20)))
+    gf_output(matrix=json.dumps(matrix, separators=(",", ":")), max_parallel=max_parallel,
+              total_frames=str(total), width=str(width), height=str(height),
+              audio=plan["audio"], part_count=str(len(parts)))
+    print(f"project {name}: {width}x{height}, {total} frames ({total / FPS:.2f} s), "
+          f"{len(shots['shots'])} shots, {len(parts)} part(s)", flush=True)
+    for p in parts:
+        print(f"  part {p['index']:02d}: frames {p['start']}-{p['end']} ({p['end'] - p['start'] + 1} frames)", flush=True)
+
+
+if __name__ == "__main__":
+    main()

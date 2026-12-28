@@ -1,0 +1,17 @@
+node_modules
+.venv
+out/
+prep/
+public/audio/
+projects/*/final.json
+projects/*/sheet.json
+projects/*/storyboard.json
+projects/*/board_labels.json
+projects/*/sounds.json
+projects/*/words.json
+projects/*/audio/narration.wav
+projects/*/audio/music.wav
+lab/target/target_sheet.jpg
+__pycache__/
+*.pyc
+.DS_Store
