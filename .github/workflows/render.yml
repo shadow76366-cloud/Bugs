@@ -8,6 +8,10 @@ name: Render video
 #
 # Start it by hand: Actions tab -> "Render video" -> Run workflow -> type the project name -> Run workflow.
 # From a shell:      gh workflow run render.yml -f project=<name>
+#
+# Join only (no new render): set reuse_run to the id of an earlier run of this workflow that has
+# the prepared files (prep) and all part-N artifacts. The join job then downloads those artifacts
+# from that run instead of running prepare and render again.
 
 on:
   workflow_dispatch:
@@ -47,9 +51,15 @@ on:
         required: false
         default: "2"
         type: string
+      reuse_run:
+        description: "Join only: take prep and part artifacts from this earlier run id (leave empty for a full render)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: render-${{ inputs.project }}
@@ -61,6 +71,7 @@ env:
 jobs:
   prepare:
     name: Prepare (voice, captions, audio, parts plan)
+    if: ${{ inputs.reuse_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -124,6 +135,7 @@ jobs:
 
   render:
     name: Part ${{ matrix.part.index }} (frames ${{ matrix.part.start }}-${{ matrix.part.end }})
+    if: ${{ inputs.reuse_run == '' }}
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -172,6 +184,8 @@ jobs:
   join:
     name: Join parts, add audio, publish video
     needs: [prepare, render]
+    # Run after a full success, or alone when reuse_run is set (prepare and render are skipped then).
+    if: ${{ always() && (inputs.reuse_run != '' || (needs.prepare.result == 'success' && needs.render.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -181,11 +195,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install ffmpeg (ffmpeg and ffprobe)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+
       - name: Download prepared files
         uses: actions/download-artifact@v4
         with:
           name: prep
           path: .
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download rendered parts
         uses: actions/download-artifact@v4
@@ -193,6 +216,8 @@ jobs:
           pattern: part-*
           path: out/parts
           merge-multiple: true
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Join parts and add audio
         run: python tools/join.py "$PROJECT" --plan prep/parts.json --parts-dir out/parts --out "out/$PROJECT.mp4"
@@ -210,15 +235,22 @@ jobs:
 
       - name: Write the run summary
         run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import json
+          p = json.load(open("prep/parts.json", encoding="utf-8"))
+          print(f"SIZE={p['width']} x {p['height']}")
+          print(f"FRAMES={p['total_frames']}")
+          print(f"PARTS={len(p['parts'])}")
+          PY
           URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}/${PROJECT}.mp4"
           {
             echo "## Video ready: ${PROJECT}"
             echo ""
             echo "**Tap to play or download the video:** ${URL}"
             echo ""
-            echo "- Size: ${{ needs.prepare.outputs.width }} x ${{ needs.prepare.outputs.height }}"
-            echo "- Frames: ${{ needs.prepare.outputs.total_frames }} (30 fps)"
-            echo "- Parts rendered in parallel: ${{ needs.prepare.outputs.part_count }}"
+            echo "- Size: ${SIZE}"
+            echo "- Frames: ${FRAMES} (30 fps)"
+            echo "- Parts joined: ${PARTS}"
             echo "- All releases of this repository: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases"
           } >> "$GITHUB_STEP_SUMMARY"
 
