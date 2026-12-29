@@ -130,11 +130,18 @@ export const buildTownStreet = (scene: THREE.Scene, p: TownStreetParams) => {
       const w = h.width[0] + r() * (h.width[1] - h.width[0]), hh = h.height[0] + r() * (h.height[1] - h.height[0]), rf = h.roof[0] + r() * (h.roof[1] - h.roof[0]);
       const cols = Math.max(2, Math.round(w / 6)), rows = Math.max(2, Math.round(hh / 6));
       const front = facade(h, stone, cols, rows, p.seed + i, [1, 1]);
+      const wallColors = [h.wall, "#9a9088", "#7a8494", "#a08878", "#8890a0"];
+      const tint = new THREE.Color(wallColors[i % wallColors.length]);
+      const frontTinted = front.clone(); frontTinted.color = tint;
+      const sideTinted = side.clone(); sideTinted.color = tint;
       const g = new THREE.Group();
       // the facade faces the street: +x for the left row, -x for the right row
-      const body = new THREE.Mesh(new THREE.BoxGeometry(h.depth, hh, w), sx < 0 ? [front, side, side, side, side, side] : [side, front, side, side, side, side]);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(h.depth, hh, w), sx < 0 ? [frontTinted, sideTinted, sideTinted, sideTinted, sideTinted, sideTinted] : [sideTinted, frontTinted, sideTinted, sideTinted, sideTinted, sideTinted]);
       body.position.y = hh / 2;
-      const roof = new THREE.Mesh(gable(), roofMat);
+      const roofColors = [h.roofColor, "#7a4a3a", "#3a5a6a", "#6a5a3a", "#4a3a5a"];
+      const roofMatHouse = roofMat.clone();
+      roofMatHouse.color = new THREE.Color(roofColors[i % roofColors.length]);
+      const roof = new THREE.Mesh(gable(), roofMatHouse);
       roof.scale.set(h.depth * 1.08, rf, w * 1.04);
       roof.position.y = hh;
       const ch = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.2, 1.6), chimney);
@@ -150,7 +157,7 @@ export const buildTownStreet = (scene: THREE.Scene, p: TownStreetParams) => {
   if (p.kerb) {
     // a raised pavement from the kerb edge back to the houses; crowds stand on it
     const wPav = Math.max(1.2, h.x + 4 - p.kerb.x);
-    const k = new THREE.Mesh(new THREE.BoxGeometry(wPav, p.kerb.height, 1600), new THREE.MeshStandardMaterial({ color: p.kerb.color, roughness: 0.9 }));
+    const k = new THREE.Mesh(new THREE.BoxGeometry(wPav, p.kerb.height, 1600), new THREE.MeshStandardMaterial({ color: p.kerb.color, roughness: 0.95 }));
     k.position.set(-p.kerb.x - wPav / 2, p.kerb.height / 2, -600);
     k.castShadow = true; k.receiveShadow = true;
     scene.add(k);

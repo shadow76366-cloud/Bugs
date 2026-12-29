@@ -68,7 +68,7 @@ export class Avatar {
     this.head.position.set(0, 3.96, 0);
     this.headMat = mat({ roughness: 0.7 });
     this.head.add(shadow(new THREE.Mesh(headGeometry(), this.headMat)));
-    this.head.add(buildHair(def.hair.style, def.hair.color));
+    this.head.add(buildHair(def.hair.style, def.hair.color, def.hair.accent));
     this.lean.add(this.head);
     this.setExpression(expression);
   }

@@ -13,6 +13,7 @@ const SHEETS: [string, string, number, number, number][] = [
   // id, program, frames, width, height
   ["CastSheet", "sheet.cast", 30, 1280, 720],
   ["FaceSheet", "sheet.faces", 1, 1280, 960],
+  ["HeadSheet", "sheet.head", 1, 1400, 1400],
   ["ClipSheet", "sheet.clips", 40, 1280, 720],
 ];
 

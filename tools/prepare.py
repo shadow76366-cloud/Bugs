@@ -15,8 +15,6 @@ Steps:
 Environment (all optional):
   VOICE            Piper voice id (default en_US-ryan-high); see https://huggingface.co/rhasspy/piper-voices
   LENGTH_SCALE     Piper speed; 1.0 = normal, smaller = faster (default 1.0)
-  SENTENCE_SILENCE Piper pause between sentences in seconds (default 0.35)
-  PARTS            number of parts; 0 = choose from FRAMES_PER_PART (default 0)
   FRAMES_PER_PART  target frames per part when PARTS=0 (default 120)
   MAX_PARTS        cap on automatic parts (default 20 = free-plan parallel job limit)
   PIPER_CACHE      where voice models are kept (default ~/.cache/piper)
@@ -106,9 +104,15 @@ def main() -> None:
     if not proj.is_dir():
         have = sorted(p.name for p in (ROOT / "projects").iterdir() if p.is_dir())
         raise SystemExit(f"projects/{name} does not exist. Projects: {', '.join(have)}")
-    for need in ("script.txt", "story.json"):
-        if not (proj / need).is_file():
-            raise SystemExit(f"projects/{name}/{need} is missing")
+    if not (proj / "script.txt").is_file():
+        raise SystemExit(f"projects/{name}/script.txt is missing")
+    if not (proj / "story.json").is_file():
+        maker = proj / "make_story.py"
+        if maker.is_file():
+            print(f"story.json missing; rebuilding it from {maker.relative_to(ROOT)}", flush=True)
+            run([sys.executable, str(maker)])
+        if not (proj / "story.json").is_file():
+            raise SystemExit(f"projects/{name}/story.json is missing")
 
     audio_dir = proj / "audio"
     audio_dir.mkdir(exist_ok=True)

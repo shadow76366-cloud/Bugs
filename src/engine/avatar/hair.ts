@@ -17,7 +17,7 @@ const add = (grp: THREE.Group, geo: THREE.BufferGeometry, mat: THREE.Material, p
   return m;
 };
 
-export const buildHair = (style: HairStyle, color: string) => {
+export const buildHair = (style: HairStyle, color: string, accent?: string) => {
   const grp = new THREE.Group();
   if (style === "bald") return grp;
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true });

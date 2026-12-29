@@ -34,6 +34,23 @@ programs.add("sheet.cast", (e, props) => {
   return (frame) => avatars.forEach((a) => (a.root.rotation.y = THREE.MathUtils.degToRad(frame * 12)));
 });
 
+programs.add("sheet.head", (e, props) => { // one head, four views: front, left side, right side, back
+  dayRig(e.scene, 30);
+  e.scene.add(new THREE.AmbientLight("#ffffff", 0.9));
+  const cast = castOf(props), def = cast[Object.keys(cast)[0]];
+  [0, Math.PI * 0.3, -Math.PI * 0.3, Math.PI].forEach((ry, i) => {
+    const a = new Avatar(def, "tiredFrown");
+    a.showOnlyHead();
+    a.root.position.set(((i % 2) - 0.5) * 3.9, -Math.floor(i / 2) * 3.4, 0);
+    a.root.rotation.y = ry;
+    e.scene.add(a.root);
+  });
+  e.camera.fov = 22; e.camera.updateProjectionMatrix();
+  e.camera.position.set(0, 3.4, 19.2);
+  e.camera.lookAt(0, 3.4, 0);
+  return () => {};
+});
+
 programs.add("sheet.faces", (e, props) => {
   dayRig(e.scene, 30);
   const cast = castOf(props), def = cast[Object.keys(cast)[0]], names = Object.keys(EXPRESSIONS);
