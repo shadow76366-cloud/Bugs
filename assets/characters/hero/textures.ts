@@ -61,497 +61,286 @@ const fillFold = (
   }
 };
 
-/** Front of the hero's white high-collar asymmetrical anime jacket matching zoom_jacket_hands.png. */
+/** Helper: paint a soft feathered fabric fold shadow/highlight ribbon (no hard cartoon ink outlines!). */
+function softRibbon(
+  g: CanvasRenderingContext2D,
+  pts: [number, number][],
+  width: number,
+  color: string,
+  blur: number,
+) {
+  g.save();
+  g.filter = `blur(${blur}px)`;
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  strokePoly(g, pts, false);
+  g.stroke();
+  g.restore();
+}
+
+/** Front of the hero's white high-collar asymmetrical anime jacket with soft blue-grey folds (no harsh polygon outlines). */
 export function heroTorsoFront(): THREE.CanvasTexture {
-  return makeTex("hero_tf_v3", 512, 512, (g, S) => {
-    // Crisp soft white base
-    g.fillStyle = "#f2f4f8";
+  return makeTex("hero_tf_v4", 512, 512, (g, S) => {
+    const P = (v: number) => v * S;
+
+    // Soft off-white cloth base
+    const base = g.createLinearGradient(0, 0, 0, S);
+    base.addColorStop(0.0, "#f5f7fb");
+    base.addColorStop(0.55, "#edf1f7");
+    base.addColorStop(0.92, "#dce5ef");
+    base.addColorStop(1.0, "#c8d5e3");
+    g.fillStyle = base;
     g.fillRect(0, 0, S, S);
 
-    // Subtle top-down cool volume gradient
-    const bg = g.createLinearGradient(0, 0, 0, S);
-    bg.addColorStop(0, "rgba(255,255,255,0.28)");
-    bg.addColorStop(0.55, "rgba(186,204,222,0.06)");
-    bg.addColorStop(1, "rgba(154,178,200,0.26)");
-    g.fillStyle = bg;
+    // Subtle soft cool side drape shading on both flanks (viewer left & large right flank)
+    const rFlank = g.createRadialGradient(P(0.92), P(0.68), P(0.06), P(0.90), P(0.68), P(0.46));
+    rFlank.addColorStop(0.0, "rgba(154,178,204,0.44)");
+    rFlank.addColorStop(0.55, "rgba(176,196,216,0.20)");
+    rFlank.addColorStop(1.0, "rgba(176,196,216,0.0)");
+    g.fillStyle = rFlank;
     g.fillRect(0, 0, S, S);
 
-    // Left edge (viewer left / char right) sweeping cool blue-grey drape shadow
-    fillFold(
-      g,
-      S,
-      [
-        [0.0, 0.42],
-        [0.09, 0.48],
-        [0.14, 0.72],
-        [0.06, 0.90],
-        [0.0, 0.92],
-      ],
-      "#c5d5e4",
-      "#5f7285",
-      0.004,
-    );
+    const lFlank = g.createRadialGradient(P(0.04), P(0.64), P(0.02), P(0.08), P(0.64), P(0.28));
+    lFlank.addColorStop(0.0, "rgba(162,184,208,0.34)");
+    lFlank.addColorStop(1.0, "rgba(162,184,208,0.0)");
+    g.fillStyle = lFlank;
+    g.fillRect(0, 0, S, S);
 
-    // Right side (viewer right / char left) large signature blue-grey cel shadow block
-    fillFold(
-      g,
-      S,
-      [
-        [0.64, 0.92],
-        [0.72, 0.80],
-        [0.79, 0.65],
-        [0.84, 0.48],
-        [0.92, 0.24],
-        [1.0, 0.30],
-        [1.0, 0.95],
-      ],
-      "#c2d4e4",
-      "",
-      0,
-    );
+    // Soft natural center-chest drape folds (matching avatar_front.jpg)
+    softRibbon(g, [[P(0.20), P(0.40)], [P(0.44), P(0.55)], [P(0.66), P(0.47)]], P(0.072), "rgba(142,168,196,0.56)", 10);
+    softRibbon(g, [[P(0.22), P(0.44)], [P(0.44), P(0.58)], [P(0.62), P(0.50)]], P(0.016), "rgba(86,108,134,0.32)", 3);
 
-    // Diagonal mid-right wing crease protruding leftward from side shadow
-    fillFold(
-      g,
-      S,
-      [
-        [0.52, 0.73],
-        [0.78, 0.66],
-        [0.85, 0.76],
-        [0.66, 0.79],
-      ],
-      "#b9cddf",
-      "#566779",
-      0.005,
-    );
+    // Soft diagonal lower-torso swoops toward side-closing overlap seam
+    softRibbon(g, [[P(0.20), P(0.73)], [P(0.48), P(0.84)], [P(0.72), P(0.78)]], P(0.082), "rgba(138,164,192,0.58)", 12);
+    softRibbon(g, [[P(0.22), P(0.78)], [P(0.48), P(0.86)], [P(0.74), P(0.82)]], P(0.015), "rgba(80,102,128,0.30)", 3);
 
-    // Center-chest V-chevron fold shadow (exact placement from zoom_jacket_hands.png)
-    fillFold(
-      g,
-      S,
-      [
-        [0.24, 0.43],
-        [0.44, 0.54],
-        [0.63, 0.48],
-        [0.43, 0.62],
-      ],
-      "#b9cde0",
-      "#5b6d80",
-      0.005,
-    );
+    // Soft mid-right rib fold shadow
+    softRibbon(g, [[P(0.56), P(0.68)], [P(0.84), P(0.63)], [P(0.95), P(0.72)]], P(0.068), "rgba(136,162,190,0.48)", 10);
 
-    // Diagonal sweeping lower torso shadow creases toward side-closing seam
-    fillFold(
-      g,
-      S,
-      [
-        [0.23, 0.74],
-        [0.50, 0.84],
-        [0.72, 0.82],
-        [0.52, 0.90],
-        [0.20, 0.83],
-      ],
-      "#b4c8dc",
-      "#5a6c7e",
-      0.004,
-    );
+    // Subtle sunlit upper-chest fabric puff highlight
+    const chestHi = g.createRadialGradient(P(0.44), P(0.24), P(0.02), P(0.44), P(0.28), P(0.32));
+    chestHi.addColorStop(0.0, "rgba(255,255,255,0.46)");
+    chestHi.addColorStop(1.0, "rgba(255,255,255,0.0)");
+    g.fillStyle = chestHi;
+    g.fillRect(0, 0, S, S * 0.65);
 
-    // Lower soft white gathered hem band with light blue underside & black belt loops
-    g.fillStyle = "#b8cbe0";
-    g.fillRect(0, S * 0.895, S, S * 0.055);
-    g.fillStyle = "#e5ecf4";
-    g.fillRect(0, S * 0.895, S, S * 0.022);
+    // Delicate soft shade beneath standing collar & lapel flap
+    const neckSh = g.createRadialGradient(P(0.50), P(0.0), P(0.04), P(0.50), P(0.04), P(0.30));
+    neckSh.addColorStop(0.0, "rgba(116,138,162,0.32)");
+    neckSh.addColorStop(1.0, "rgba(116,138,162,0.0)");
+    g.fillStyle = neckSh;
+    g.fillRect(0, 0, S, P(0.24));
 
-    // Double-stitched asymmetrical side-closing overlap seam (collar -> gold button -> hem)
-    g.strokeStyle = "#627180";
-    g.lineWidth = S * 0.007;
+    // Asymmetrical side-closing overlap seam (soft drop shadow + fine double stitching!)
+    softRibbon(g, [[P(0.50), P(0.0)], [P(0.745), P(0.145)], [P(0.725), P(0.95)]], P(0.026), "rgba(130,152,176,0.32)", 5);
+    g.strokeStyle = "rgba(92,110,130,0.68)";
+    g.lineWidth = P(0.006);
     g.lineJoin = "round";
     g.beginPath();
-    g.moveTo(S * 0.50, S * 0.0);
-    g.lineTo(S * 0.75, S * 0.14);
-    g.lineTo(S * 0.73, S * 0.95);
+    g.moveTo(P(0.50), 0);
+    g.lineTo(P(0.745), P(0.145));
+    g.lineTo(P(0.725), P(0.95));
     g.stroke();
 
-    g.strokeStyle = "#96a5b5";
-    g.lineWidth = S * 0.0045;
+    g.strokeStyle = "rgba(130,148,166,0.45)";
+    g.lineWidth = P(0.0038);
     g.beginPath();
-    g.moveTo(S * 0.525, S * 0.0);
-    g.lineTo(S * 0.775, S * 0.145);
-    g.lineTo(S * 0.755, S * 0.95);
+    g.moveTo(P(0.525), 0);
+    g.lineTo(P(0.770), P(0.150));
+    g.lineTo(P(0.750), P(0.95));
     g.stroke();
 
-    // Subtle upper lapel fold crease running under the gold chest button
-    fillFold(
-      g,
-      S,
-      [
-        [0.64, 0.19],
-        [0.74, 0.16],
-        [0.69, 0.24],
-      ],
-      "#aebfd1",
-      "",
-      0,
-    );
+    // Soft loose hem overhang shade at bottom
+    const hemG = g.createLinearGradient(0, P(0.87), 0, P(0.955));
+    hemG.addColorStop(0.0, "rgba(218,228,238,0.0)");
+    hemG.addColorStop(0.45, "rgba(164,186,208,0.48)");
+    hemG.addColorStop(1.0, "rgba(116,136,158,0.52)");
+    g.fillStyle = hemG;
+    g.fillRect(0, P(0.87), S, P(0.085));
 
-    // Crisp anime accent crease strokes
-    g.strokeStyle = "#4d5d6d";
-    g.lineWidth = S * 0.0065;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(S * 0.16, S * 0.34);
-    g.lineTo(S * 0.35, S * 0.48);
-    g.moveTo(S * 0.23, S * 0.65);
-    g.lineTo(S * 0.38, S * 0.73);
-    g.moveTo(S * 0.34, S * 0.72);
-    g.lineTo(S * 0.72, S * 0.84);
-    g.stroke();
-
-    // Lower hem seam line
-    g.strokeStyle = "#5c6d7e";
-    g.lineWidth = S * 0.0065;
-    g.beginPath();
-    g.moveTo(0, S * 0.90);
-    g.lineTo(S, S * 0.90);
-    g.moveTo(0, S * 0.945);
-    g.lineTo(S, S * 0.945);
-    g.stroke();
-
-    // Crisp white waistband strip with dark belt loops peeking at very bottom (exact match to zoom_jacket_hands.png)
+    // Clean lower white waistband sliver + tiny black belt loops
     g.fillStyle = "#e8eef5";
-    g.fillRect(0, S * 0.95, S, S * 0.05);
-    g.fillStyle = "#171a22";
-    for (const lx of [0.06, 0.22, 0.42, 0.62, 0.80]) {
-      g.fillRect(S * lx, S * 0.955, S * 0.042, S * 0.045);
+    g.fillRect(0, P(0.95), S, P(0.05));
+    g.fillStyle = "#191c24";
+    for (const lx of [0.06, 0.24, 0.44, 0.62, 0.80]) {
+      g.fillRect(P(lx), P(0.955), P(0.04), P(0.045));
     }
 
-    // Soft collar neck shadow
-    const neckSh = g.createRadialGradient(S * 0.5, S * 0.0, S * 0.04, S * 0.5, S * 0.02, S * 0.30);
-    neckSh.addColorStop(0, "rgba(102,122,144,0.30)");
-    neckSh.addColorStop(1, "rgba(102,122,144,0)");
-    g.fillStyle = neckSh;
-    g.fillRect(0, 0, S, S * 0.22);
-
-    // Subtle painted button fallback under the raised 3D button
-    const bx = S * 0.742;
-    const by = S * 0.165;
+    // Subtle painted button under raised 3D gold button
+    const bx = P(0.74), by = P(0.17);
     g.fillStyle = HERO_COLORS.buttonGoldDark;
     g.beginPath();
-    g.arc(bx, by, S * 0.026, 0, Math.PI * 2);
+    g.arc(bx, by, P(0.025), 0, Math.PI * 2);
     g.fill();
     g.fillStyle = HERO_COLORS.buttonGold;
     g.beginPath();
-    g.arc(bx - S * 0.004, by - S * 0.004, S * 0.019, 0, Math.PI * 2);
+    g.arc(bx - P(0.004), by - P(0.004), P(0.018), 0, Math.PI * 2);
     g.fill();
   });
 }
 
-/** Back of the hero's white jacket (2x2 studs). */
+/** Back of the hero's white jacket with soft diffused blue-grey fabric shading (matching avatar_back.jpg). */
 export function heroTorsoBack(): THREE.CanvasTexture {
-  return makeTex("hero_tb_v3", 512, 512, (g, S) => {
-    g.fillStyle = "#f2f4f8";
+  return makeTex("hero_tb_v4", 512, 512, (g, S) => {
+    const P = (v: number) => v * S;
+    const base = g.createLinearGradient(0, 0, 0, S);
+    base.addColorStop(0.0, "#f5f7fb");
+    base.addColorStop(0.60, "#ecf0f6");
+    base.addColorStop(0.94, "#d6e0ec");
+    base.addColorStop(1.0, "#c2d0e0");
+    g.fillStyle = base;
     g.fillRect(0, 0, S, S);
 
-    const bg = g.createLinearGradient(0, 0, 0, S);
-    bg.addColorStop(0, "rgba(255,255,255,0.22)");
-    bg.addColorStop(0.65, "rgba(185,201,217,0.08)");
-    bg.addColorStop(1, "rgba(155,176,198,0.28)");
-    g.fillStyle = bg;
+    // Soft diffused side-back shade envelopes
+    const lS = g.createRadialGradient(P(0.06), P(0.58), P(0.04), P(0.10), P(0.58), P(0.36));
+    lS.addColorStop(0.0, "rgba(156,180,204,0.40)");
+    lS.addColorStop(1.0, "rgba(156,180,204,0.0)");
+    g.fillStyle = lS;
     g.fillRect(0, 0, S, S);
 
-    fillFold(
-      g,
-      S,
-      [
-        [0.0, 0.28],
-        [0.18, 0.36],
-        [0.20, 0.68],
-        [0.08, 0.85],
-        [0.0, 0.90],
-      ],
-      "#c4d4e4",
-      "",
-      0,
-    );
-    fillFold(
-      g,
-      S,
-      [
-        [1.0, 0.35],
-        [0.80, 0.44],
-        [0.84, 0.72],
-        [1.0, 0.88],
-      ],
-      "#c4d4e4",
-      "",
-      0,
-    );
-    fillFold(
-      g,
-      S,
-      [
-        [0.34, 0.58],
-        [0.54, 0.48],
-        [0.48, 0.66],
-        [0.64, 0.62],
-        [0.46, 0.76],
-        [0.28, 0.72],
-      ],
-      "#bad0e2",
-      "#607386",
-      0.005,
-    );
+    const rS = g.createRadialGradient(P(0.94), P(0.62), P(0.04), P(0.90), P(0.62), P(0.34));
+    rS.addColorStop(0.0, "rgba(156,180,204,0.38)");
+    rS.addColorStop(1.0, "rgba(156,180,204,0.0)");
+    g.fillStyle = rS;
+    g.fillRect(0, 0, S, S);
 
-    g.strokeStyle = "#566778";
-    g.lineWidth = S * 0.006;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(S * 0.28, S * 0.22);
-    g.lineTo(S * 0.42, S * 0.14);
-    g.moveTo(S * 0.26, S * 0.78);
-    g.lineTo(S * 0.46, S * 0.86);
-    g.moveTo(S * 0.64, S * 0.35);
-    g.lineTo(S * 0.78, S * 0.46);
-    g.stroke();
+    // Soft sweeping diagonal folds matching avatar_back.jpg
+    softRibbon(g, [[P(0.30), P(0.62)], [P(0.52), P(0.56)], [P(0.66), P(0.72)]], P(0.075), "rgba(152,176,202,0.44)", 12);
+    softRibbon(g, [[P(0.24), P(0.78)], [P(0.52), P(0.84)], [P(0.76), P(0.74)]], P(0.055), "rgba(148,172,198,0.36)", 10);
+    softRibbon(g, [[P(0.28), P(0.20)], [P(0.42), P(0.14)]], P(0.036), "rgba(158,180,204,0.32)", 8);
 
-    g.fillStyle = "#b8cbe0";
-    g.fillRect(0, S * 0.90, S, S * 0.10);
-    g.strokeStyle = "#5c6d7e";
-    g.lineWidth = S * 0.007;
-    g.beginPath();
-    g.moveTo(0, S * 0.905);
-    g.lineTo(S, S * 0.905);
-    g.stroke();
+    // Delicate subtle crease troughs (low opacity, no hard ink lines!)
+    softRibbon(g, [[P(0.34), P(0.64)], [P(0.52), P(0.59)], [P(0.62), P(0.70)]], P(0.012), "rgba(92,114,138,0.22)", 3);
+
+    // Soft lower hem shade
+    const hemG = g.createLinearGradient(0, P(0.88), 0, S);
+    hemG.addColorStop(0.0, "rgba(190,206,222,0.0)");
+    hemG.addColorStop(1.0, "rgba(128,150,174,0.46)");
+    g.fillStyle = hemG;
+    g.fillRect(0, P(0.88), S, P(0.12));
   });
 }
 
-/** Torso side texture. */
+/** Torso side texture with smooth blue-grey shading. */
 export function heroTorsoSide(): THREE.CanvasTexture {
-  return makeTex("hero_ts_v3", 256, 256, (g, S) => {
-    g.fillStyle = "#f2f4f8";
-    g.fillRect(0, 0, S, S);
+  return makeTex("hero_ts_v4", 256, 256, (g, S) => {
     const bg = g.createLinearGradient(0, 0, 0, S);
-    bg.addColorStop(0, "rgba(255,255,255,0.20)");
-    bg.addColorStop(0.70, "rgba(185,201,217,0.14)");
-    bg.addColorStop(1, "rgba(155,176,198,0.34)");
+    bg.addColorStop(0.0, "#f2f5fa");
+    bg.addColorStop(0.65, "#e6ecf4");
+    bg.addColorStop(0.92, "#cbd8e6");
+    bg.addColorStop(1.0, "#b8c7d8");
     g.fillStyle = bg;
     g.fillRect(0, 0, S, S);
-    g.fillStyle = "#b8cbe0";
-    g.fillRect(0, S * 0.9, S, S * 0.1);
-    g.strokeStyle = "#5c6d7e";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(0, S * 0.905);
-    g.lineTo(S, S * 0.905);
-    g.stroke();
   });
 }
 
-/** Sleeve texture matching zoom_jacket_hands.png: chunky white sleeve, angular blue-grey elbow folds, warm tan shaded hand. */
+/** Puffy white sleeve with soft blue-grey elbow drape shading (matching avatar_front/side). */
 export function heroArmSide(face: "front" | "side" | "back", flipX = false): THREE.CanvasTexture {
-  return makeTex(`hero_arm_v4_${face}_${flipX ? "m" : "n"}`, 256, 512, (g, W, H) => {
+  return makeTex(`hero_arm_v6_${face}_${flipX ? "m" : "n"}`, 256, 512, (g, W, H) => {
     if (flipX) {
       g.translate(W, 0);
       g.scale(-1, 1);
     }
-    // Warm tan skin at bottom (hands & subtle lower wrist)
-    g.fillStyle = "#d99d72";
-    g.fillRect(0, 0, W, H);
+    const cuffY = H;
 
-    // Hand shading + faint angled anime wrist/knuckle accent lines (zoom_jacket_hands.png)
-    const sg = g.createLinearGradient(0, H * 0.85, 0, H);
-    sg.addColorStop(0, "rgba(128,70,40,0.42)");
-    sg.addColorStop(0.35, "rgba(128,70,40,0.04)");
-    sg.addColorStop(0.85, "rgba(255,220,192,0.14)");
-    sg.addColorStop(1, "rgba(118,62,36,0.26)");
-    g.fillStyle = sg;
-    g.fillRect(0, H * 0.85, W, H * 0.15);
-
-    g.strokeStyle = "rgba(104,54,32,0.62)";
-    g.lineWidth = 3.2;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(W * 0.24, H * 0.88);
-    g.lineTo(W * 0.34, H * 0.96);
-    g.moveTo(W * 0.68, H * 0.90);
-    g.lineTo(W * 0.80, H * 0.95);
-    g.moveTo(W * 0.14, H * 0.94);
-    g.lineTo(W * 0.26, H * 0.91);
-    g.stroke();
-
-    // Sleeve covers upper 86%
-    const cuffY = H * 0.86;
-    g.fillStyle = "#f2f4f8";
-    g.fillRect(0, 0, W, cuffY);
-
-    const soft = g.createLinearGradient(0, 0, 0, cuffY);
-    soft.addColorStop(0, "rgba(255,255,255,0.20)");
-    soft.addColorStop(0.65, "rgba(186,204,222,0.08)");
-    soft.addColorStop(1, "rgba(155,178,200,0.26)");
-    g.fillStyle = soft;
+    // Soft white puffy sleeve cloth (tan hand is its own beveled 3D mesh below the rolled cuff!)
+    const cloth = g.createLinearGradient(0, 0, 0, cuffY);
+    cloth.addColorStop(0.0, "#f6f8fc");
+    cloth.addColorStop(0.58, "#eef2f8");
+    cloth.addColorStop(0.88, "#d5e0ec");
+    cloth.addColorStop(1.0, "#c2d0e0");
+    g.fillStyle = cloth;
     g.fillRect(0, 0, W, cuffY);
 
     if (face === "front" || face === "back") {
-      // Bold sweeping angular blue-grey elbow folds matching zoom_jacket_hands.png!
-      g.fillStyle = "#bdd0e2";
-      g.beginPath();
-      g.moveTo(0, H * 0.28);
-      g.lineTo(W * 0.36, H * 0.48);
-      g.lineTo(W * 0.72, H * 0.46);
-      g.lineTo(W * 0.44, H * 0.60);
-      g.lineTo(W * 0.76, H * 0.66);
-      g.lineTo(W * 0.48, H * 0.79);
-      g.lineTo(0, H * 0.83);
-      g.closePath();
-      g.fill();
-
-      // Inner bright crisp notch highlight inside elbow fold
-      g.fillStyle = "#f2f4f8";
-      g.beginPath();
-      g.moveTo(W * 0.14, H * 0.56);
-      g.lineTo(W * 0.36, H * 0.52);
-      g.lineTo(W * 0.26, H * 0.64);
-      g.closePath();
-      g.fill();
-
-      // Crisp dark slate anime crease lines
-      g.strokeStyle = "#48596a";
-      g.lineWidth = 3.8;
-      g.lineCap = "round";
-      g.lineJoin = "round";
-      g.beginPath();
-      g.moveTo(W * 0.08, H * 0.38);
-      g.quadraticCurveTo(W * 0.28, H * 0.42, W * 0.48, H * 0.47);
-      g.moveTo(W * 0.12, H * 0.52);
-      g.quadraticCurveTo(W * 0.42, H * 0.55, W * 0.70, H * 0.46);
-      g.moveTo(W * 0.10, H * 0.64);
-      g.quadraticCurveTo(W * 0.38, H * 0.62, W * 0.66, H * 0.70);
-      g.moveTo(W * 0.14, H * 0.74);
-      g.quadraticCurveTo(W * 0.38, H * 0.74, W * 0.62, H * 0.78);
-      g.stroke();
-    } else {
-      const sh = g.createLinearGradient(0, H * 0.48, 0, cuffY);
-      sh.addColorStop(0, "rgba(186,204,220,0)");
-      sh.addColorStop(1, "rgba(162,186,208,0.34)");
+      // Soft airbrushed inner-arm blue-grey sleeve puff & elbow drape folds (zero harsh outline triangles!)
+      const sh = g.createRadialGradient(W * 0.22, H * 0.58, W * 0.04, W * 0.24, H * 0.58, W * 0.52);
+      sh.addColorStop(0.0, "rgba(148,174,200,0.52)");
+      sh.addColorStop(0.65, "rgba(168,190,212,0.22)");
+      sh.addColorStop(1.0, "rgba(168,190,212,0.0)");
       g.fillStyle = sh;
-      g.fillRect(0, H * 0.48, W, cuffY - H * 0.48);
+      g.fillRect(0, 0, W, cuffY);
+
+      softRibbon(g, [[W * 0.08, H * 0.44], [W * 0.38, H * 0.50], [W * 0.64, H * 0.45]], 18, "rgba(144,170,196,0.36)", 9);
+      softRibbon(g, [[W * 0.06, H * 0.64], [W * 0.38, H * 0.62], [W * 0.68, H * 0.69]], 20, "rgba(138,164,190,0.40)", 10);
+      softRibbon(g, [[W * 0.12, H * 0.52], [W * 0.40, H * 0.55], [W * 0.64, H * 0.47]], 3.5, "rgba(88,110,134,0.22)", 2);
+      softRibbon(g, [[W * 0.10, H * 0.67], [W * 0.36, H * 0.64], [W * 0.64, H * 0.71]], 3.5, "rgba(88,110,134,0.22)", 2);
+
+      // Soft puffy white forearm highlight
+      const hi = g.createRadialGradient(W * 0.66, H * 0.38, W * 0.04, W * 0.66, H * 0.42, W * 0.42);
+      hi.addColorStop(0.0, "rgba(255,255,255,0.42)");
+      hi.addColorStop(1.0, "rgba(255,255,255,0.0)");
+      g.fillStyle = hi;
+      g.fillRect(0, 0, W, cuffY);
+    } else {
+      const sideSh = g.createLinearGradient(0, H * 0.45, 0, cuffY);
+      sideSh.addColorStop(0.0, "rgba(170,190,212,0.0)");
+      sideSh.addColorStop(1.0, "rgba(146,170,196,0.38)");
+      g.fillStyle = sideSh;
+      g.fillRect(0, H * 0.45, W, cuffY - H * 0.45);
     }
 
-    // Crisp sleeve cuff rim
-    g.fillStyle = "#d9e3ee";
-    g.fillRect(0, cuffY - H * 0.044, W, H * 0.044);
-    g.strokeStyle = "#5c6d7e";
-    g.lineWidth = 3.8;
-    g.beginPath();
-    g.moveTo(0, cuffY - H * 0.044);
-    g.lineTo(W, cuffY - H * 0.044);
-    g.moveTo(0, cuffY - 1.5);
-    g.lineTo(W, cuffY - 1.5);
-    g.stroke();
+    // Soft rolled cuff shadow line
+    const cuffSh = g.createLinearGradient(0, cuffY - H * 0.06, 0, cuffY);
+    cuffSh.addColorStop(0.0, "rgba(220,230,240,0.0)");
+    cuffSh.addColorStop(0.6, "rgba(156,178,200,0.45)");
+    cuffSh.addColorStop(1.0, "rgba(102,124,148,0.52)");
+    g.fillStyle = cuffSh;
+    g.fillRect(0, cuffY - H * 0.06, W, H * 0.06);
   });
 }
 
-/** Baggy black pants + crisp white sneaker base texture for one leg (1x2 studs). */
+/** Baggy charcoal-black pants with soft painted thigh/knee folds & clean white sneaker finish. */
 export function heroLegSide(face: "front" | "back" | "outer" | "inner", side: "L" | "R"): THREE.CanvasTexture {
-  return makeTex(`hero_leg_${face}_${side}`, 256, 512, (g, W, H) => {
-    const shoeY = H * 0.885;
-    // Deep blue-black baggy pants
-    g.fillStyle = HERO_COLORS.pantsBlack;
-    g.fillRect(0, 0, W, shoeY);
+  return makeTex(`hero_leg_v3_${face}_${side}`, 256, 512, (g, W, H) => {
+    const shoeY = H;
 
-    // Subtle fabric gradient
+    // Rich deep charcoal-black baggy fabric base (never flat pure #000000!)
     const pg = g.createLinearGradient(0, 0, 0, shoeY);
-    pg.addColorStop(0, "rgba(42,48,64,0.30)");
-    pg.addColorStop(0.55, "rgba(18,20,28,0.0)");
-    pg.addColorStop(1, "rgba(8,10,14,0.45)");
+    pg.addColorStop(0.0, "#1d212b");
+    pg.addColorStop(0.35, "#232835");
+    pg.addColorStop(0.75, "#191c25");
+    pg.addColorStop(1.0, "#11131a");
     g.fillStyle = pg;
     g.fillRect(0, 0, W, shoeY);
 
-    // Bold dark anime fold creases (matching avatar_front.jpg)
-    g.fillStyle = HERO_COLORS.pantsFold;
-    g.strokeStyle = "#080a0e";
-    g.lineWidth = 6;
-    g.lineCap = "round";
-    g.lineJoin = "round";
-
     if (face === "front") {
-      const inner = side === "L" ? 0 : W;
-      const outer = side === "L" ? W : 0;
+      // Soft knee/thigh volume highlight
+      const hi = g.createRadialGradient(W * 0.48, H * 0.36, 0, W * 0.48, H * 0.38, W * 0.48);
+      hi.addColorStop(0.0, "rgba(88,98,124,0.28)");
+      hi.addColorStop(1.0, "rgba(88,98,124,0.0)");
+      g.fillStyle = hi;
+      g.fillRect(0, 0, W, shoeY);
+
       const dir = side === "L" ? 1 : -1;
-      // Diagonal upper-thigh crease
-      g.beginPath();
-      g.moveTo(inner + dir * W * 0.06, H * 0.24);
-      g.quadraticCurveTo(W * 0.5, H * 0.34, outer - dir * W * 0.14, H * 0.20);
-      g.lineTo(outer - dir * W * 0.22, H * 0.30);
-      g.quadraticCurveTo(W * 0.5, H * 0.42, inner + dir * W * 0.06, H * 0.30);
-      g.closePath();
-      g.fill();
+      const inX = side === "L" ? W * 0.08 : W * 0.92;
+      const outX = side === "L" ? W * 0.88 : W * 0.12;
+      // Soft draped thigh & knee fabric troughs (subtle dark shadows, rounded edges!)
+      softRibbon(g, [[inX, H * 0.25], [W * 0.50, H * 0.34], [outX, H * 0.22]], 22, "rgba(8,10,15,0.68)", 8);
+      softRibbon(g, [[W * 0.14, H * 0.56], [W * 0.50, H * 0.65], [W * 0.86, H * 0.55]], 24, "rgba(6,8,12,0.72)", 9);
+      softRibbon(g, [[W * 0.20, H * 0.78], [W * 0.52, H * 0.84], [W * 0.82, H * 0.77]], 18, "rgba(6,8,12,0.62)", 8);
+      softRibbon(g, [[W * 0.24, H * 0.48], [W * 0.50, H * 0.54], [W * 0.78, H * 0.47]], 14, "rgba(96,108,136,0.18)", 10);
+      void dir;
 
-      // Knee baggy fold V
-      g.beginPath();
-      g.moveTo(W * 0.12, H * 0.54);
-      g.quadraticCurveTo(W * 0.5, H * 0.62, W * 0.88, H * 0.52);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(W * 0.22, H * 0.60);
-      g.quadraticCurveTo(W * 0.48, H * 0.68, W * 0.82, H * 0.58);
-      g.lineTo(W * 0.66, H * 0.72);
-      g.quadraticCurveTo(W * 0.45, H * 0.68, W * 0.26, H * 0.74);
-      g.closePath();
-      g.fill();
-
-      // Soft radial highlight on front thigh/shin so baggy shape reads smoothly without a hard oval
-      const th = g.createRadialGradient(W * 0.48, H * 0.42, 0, W * 0.48, H * 0.42, W * 0.42);
-      th.addColorStop(0, "rgba(105,118,148,0.22)");
-      th.addColorStop(1, "rgba(105,118,148,0)");
-      g.fillStyle = th;
-      g.fillRect(0, H * 0.24, W, H * 0.36);
-
-      // Subtle white belt loop strip near top inner edge
+      // Subtle white belt loop peek at top inner waist
       g.fillStyle = HERO_COLORS.sashWhite;
-      g.fillRect(side === "L" ? 0 : W * 0.82, 0, W * 0.18, H * 0.035);
+      g.fillRect(side === "L" ? 0 : W * 0.82, 0, W * 0.18, H * 0.032);
     } else if (face === "back") {
-      g.beginPath();
-      g.moveTo(W * 0.14, H * 0.48);
-      g.quadraticCurveTo(W * 0.5, H * 0.55, W * 0.86, H * 0.48);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(W * 0.18, H * 0.68);
-      g.quadraticCurveTo(W * 0.52, H * 0.74, W * 0.82, H * 0.64);
-      g.stroke();
+      softRibbon(g, [[W * 0.14, H * 0.48], [W * 0.50, H * 0.56], [W * 0.86, H * 0.48]], 22, "rgba(7,9,13,0.65)", 9);
+      softRibbon(g, [[W * 0.18, H * 0.72], [W * 0.50, H * 0.79], [W * 0.82, H * 0.70]], 18, "rgba(7,9,13,0.58)", 8);
     } else {
-      g.beginPath();
-      g.moveTo(W * 0.15, H * 0.56);
-      g.quadraticCurveTo(W * 0.5, H * 0.63, W * 0.85, H * 0.54);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(W * 0.2, H * 0.74);
-      g.quadraticCurveTo(W * 0.5, H * 0.80, W * 0.85, H * 0.72);
-      g.stroke();
+      softRibbon(g, [[W * 0.12, H * 0.58], [W * 0.50, H * 0.66], [W * 0.88, H * 0.56]], 20, "rgba(7,9,13,0.62)", 9);
+      softRibbon(g, [[W * 0.18, H * 0.78], [W * 0.50, H * 0.84], [W * 0.86, H * 0.76]], 16, "rgba(7,9,13,0.54)", 8);
     }
 
-    // Crisp white chunky sneaker band at bottom of leg
-    g.fillStyle = HERO_COLORS.shoeWhite;
-    g.fillRect(0, shoeY, W, H - shoeY);
-
-    // Subtle grey sole rim and seam details
-    g.fillStyle = "#c9ced8";
-    g.fillRect(0, H * 0.96, W, H * 0.04);
-    g.strokeStyle = "#8a91a0";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(0, shoeY + 2);
-    g.lineTo(W, shoeY + 2);
-    g.moveTo(0, H * 0.96);
-    g.lineTo(W, H * 0.96);
-    if (face === "front") {
-      g.moveTo(W * 0.25, shoeY + 8);
-      g.lineTo(W * 0.75, shoeY + 8);
-    } else if (face === "outer" || face === "inner") {
-      g.moveTo(W * 0.18, H * 0.935);
-      g.lineTo(W * 0.82, H * 0.935);
-    }
-    g.stroke();
+    // Soft darker bunched ankle cuff shading right above the 3D white sneaker
+    const hemSh = g.createLinearGradient(0, H * 0.90, 0, H);
+    hemSh.addColorStop(0.0, "rgba(10,12,18,0.0)");
+    hemSh.addColorStop(1.0, "rgba(4,5,8,0.65)");
+    g.fillStyle = hemSh;
+    g.fillRect(0, H * 0.90, W, H * 0.10);
   });
 }
 

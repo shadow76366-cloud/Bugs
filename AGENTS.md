@@ -36,8 +36,9 @@ These rules override defaults. Read them before every stage.
 - Bold captions, 1–3 words. Avoid filler and repetition. Audience always understands.
 
 ### Main character
-- The main character uses a simple head that matches the engine's blocky style.
-- Body, clothing, and animations can change per story.
+- The approved procedural hero character in `assets/characters/hero/` (`HeroAvatar`) is the main character in **all** videos (`src/engine/programs/reel.ts` and `src/engine/programs/sheets.ts` select `HeroAvatar` for `"hero"` or the first cast entry, and `"hero"` is first in `data/cast.json`).
+- **Never redesign, remodel, retexture, or alter the hero character (head, eyes, hair, hat, mask, ornaments, collarless jacket, buttons, hands, pants, shoes, or back item) without explicitly asking the user first and receiving approval.**
+- Animations, blinking, talking, and engine expressions continue to work through `HeroAvatar`'s shared skeleton/face API (default expression: `tiredFrown`).
 
 ### Cinematography and animation
 - Wide establishing, close-up, medium, over-the-shoulder, low-angle, high-angle, tracking shots.

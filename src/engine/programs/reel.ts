@@ -6,6 +6,7 @@ import { castFile } from "../../schema/cast";
 import { shotsFile, type ShotSpec } from "../../schema/shots";
 import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { HeroAvatar } from "../../../assets/characters/hero";
 import { EXPRESSIONS } from "../avatar/faces";
 import { cameraSpeed, evalCamera } from "../camera/eval";
 import { evalStep } from "../core/ease";
@@ -32,12 +33,14 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
   const focus = spec.actors[0] ? new THREE.Vector3(spec.actors[0].pos[0], 2, spec.actors[0].pos[1]) : new THREE.Vector3(0, 2, 0);
   applyLook(scene, look, spec.shadow ? new THREE.Vector3(...spec.shadow.focus) : focus, spec.shadow?.extent ?? 14);
   const setFx = sets.get(spec.set)(scene, spec.setParams ?? {}, index * 7919 + 13) ?? [];
+  const mainId = CAST.hero ? "hero" : Object.keys(CAST)[0];
   const actors = spec.actors.map((a) => {
     const def = CAST[a.character];
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
-    const av = new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+    const isHero = a.character === "hero" || a.character === mainId;
+    const av = isHero ? new HeroAvatar(a.faces?.[0]?.v ?? "tiredFrown") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);
@@ -73,7 +76,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       }
       return [x, z, dist, a.yaw !== undefined ? THREE.MathUtils.degToRad(a.yaw) : head];
     };
-    return { av, a, at, blob, path };
+    return { av, a, at, blob, path, isHero };
   });
   const seed = index * 7919 + 13;
   const fx = (spec.vfx ?? []).map((v, k) => {
@@ -88,7 +91,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     return built;
   });
   const update = (local: number) => {
-    actors.forEach(({ av, a, at, blob, path }, ai) => {
+    actors.forEach(({ av, a, at, blob, path, isHero }, ai) => {
       const [x, z, dist, heading] = at(local);
       av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
       const pose: Pose = {};
@@ -104,7 +107,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       const period = 78 + Math.floor(hash01(ai * 17 + 3, seed) * 44), off = Math.floor(hash01(ai * 29 + 11, seed) * period);
       const blink = a.blink !== false && ((k + off) % period) < 3;
       av.setPose(pose);
-      av.setExpression(a.faces?.length ? evalStep(a.faces, k) : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
+      av.setExpression(a.faces?.length ? evalStep(a.faces, k) : isHero ? "tiredFrown" : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
     });
     evalCamera(camera, spec.camera, local, seed);
     for (const c of crowds) c.update(local);

@@ -1,11 +1,11 @@
 // Sculpted 3D body garment relief meshes attached to the engine's existing skeleton pivots
-// so collars, gold buttons, jacket hem, drawstrings, chunky rounded sleeves, shaped tan hands,
-// flared baggy pants, and chunky white shoes animate cleanly with every pose.
+// so collars, gold buttons, jacket hem, drawstring sash, chunky rounded puffy sleeves, shaped tan
+// hands, flared baggy black pants, and chunky white shoes animate cleanly with every pose.
 import * as THREE from "three";
 import { HERO_COLORS } from "./heroDef";
 
-/** Build a softly rounded/beveled box geometry for chunky Roblox-style limbs & sleeves. */
-function makeBeveledBox(w: number, h: number, d: number, bevel = 0.06): THREE.BufferGeometry {
+/** Softly rounded/beveled box geometry for chunky Roblox-style limbs, torso caps, and sneakers. */
+export function makeBeveledBox(w: number, h: number, d: number, bevel = 0.06, segs = 2): THREE.BufferGeometry {
   const hw = w * 0.5 - bevel;
   const hd = d * 0.5 - bevel;
   const s = new THREE.Shape();
@@ -19,81 +19,108 @@ function makeBeveledBox(w: number, h: number, d: number, bevel = 0.06): THREE.Bu
   s.lineTo(-hw - bevel, -hd);
   s.quadraticCurveTo(-hw - bevel, -hd - bevel, -hw, -hd - bevel);
   const geo = new THREE.ExtrudeGeometry(s, {
-    depth: h - bevel * 2,
+    depth: Math.max(0.01, h - bevel * 2),
     bevelEnabled: true,
     bevelThickness: bevel,
-    bevelSize: bevel * 0.7,
-    bevelSegments: 2,
-    curveSegments: 6,
+    bevelSize: bevel * 0.72,
+    bevelSegments: segs,
+    curveSegments: 8,
   });
   geo.center();
-  // Rotate so extrusion axis (Z) runs vertically along Y
   geo.rotateX(Math.PI / 2);
   return geo;
 }
 
-/** High snug white jacket collar, gold buttons, jacket hem overhang, white waistband & drawstrings. */
+/** Smooth puffy rounded-corner sleeve geometry (slight forearm swell + rounded shoulder separation!). */
+export function makeRoundedSleeveGeo(w = 1.08, h = 1.68, d = 1.06): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(w, h, d, 6, 12, 6);
+  const pos = geo.getAttribute("position");
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const hd = d * 0.5;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const v = (hh - y) / h; // 0 = top shoulder cap, 1 = wrist cuff
+
+    // Gentle puffy sleeve swell peaking around mid-forearm/elbow (matches avatar_front/side!)
+    const puff = 0.98 + 0.10 * Math.sin(Math.pow(v, 0.85) * Math.PI * 0.92);
+    // Gentle rounded top shoulder dome (keeps chunky Roblox shoulder silhouette, no bottle-cap slant!)
+    const topDome = v < 0.12 ? 0.93 + 0.07 * Math.sin((v / 0.12) * Math.PI * 0.5) : 1.0;
+
+    // Softly round rectangular corners in XZ
+    const nx = x / hw;
+    const nz = z / hd;
+    const corner = Math.max(Math.abs(nx), Math.abs(nz));
+    const rad = Math.hypot(nx, nz);
+    if (rad > 0.01) {
+      const roundBlend = 0.22; // rounded blocky feel, not cylindrical!
+      const s = (1 - roundBlend) + roundBlend * (corner / rad);
+      x *= s;
+      z *= s;
+    }
+
+    pos.setXYZ(i, x * puff * topDome, y, z * puff * topDome);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Gold buttons, loose jacket hem overhang, white waistband & flat drawstring sash (collar removed; flat clean torso top). */
 export function buildTorsoDetails(): THREE.Group {
   const g = new THREE.Group();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: "#f2f4f8", roughness: 0.76, metalness: 0 });
-  const shadeMat = new THREE.MeshStandardMaterial({ color: "#dce5ee", roughness: 0.78, metalness: 0 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: HERO_COLORS.buttonGold, roughness: 0.30, metalness: 0.76 });
-  const sashMat = new THREE.MeshStandardMaterial({ color: "#eef2f7", roughness: 0.80, metalness: 0 });
-  const loopMat = new THREE.MeshStandardMaterial({ color: "#151820", roughness: 0.82, metalness: 0 });
+  const shadeMat = new THREE.MeshStandardMaterial({ color: "#d5e0ec", roughness: 0.80, metalness: 0 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: HERO_COLORS.buttonGold, roughness: 0.28, metalness: 0.78 });
+  const sashMat = new THREE.MeshStandardMaterial({ color: "#eef2f8", roughness: 0.80, metalness: 0 });
+  const loopMat = new THREE.MeshStandardMaterial({ color: "#171a22", roughness: 0.84, metalness: 0 });
 
-  // Softly beveled jacket upper shoulder trim (narrower than arms so shoulders separate cleanly!)
-  const shoulderCap = new THREE.Mesh(makeBeveledBox(1.94, 0.16, 1.04, 0.085), whiteMat);
-  shoulderCap.position.set(0, 3.96, 0);
-  shoulderCap.castShadow = true;
-  shoulderCap.receiveShadow = true;
-  g.add(shoulderCap);
-
-  // Snug stand-up collar sitting neatly below the chin so mouth & expressions stay clear
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.14, 28, 1, false), whiteMat);
-  collar.position.set(0, 3.98, 0.0);
-  collar.scale.set(1.06, 1, 0.96);
-  collar.castShadow = true;
-  collar.receiveShadow = true;
-  g.add(collar);
-
-  // Tiny gold collar clasp button (character's left front, +X)
+  // Small gold upper button seated flush against the flat jacket front (char L front, +X)
   const collarBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 12), goldMat);
   collarBtn.rotation.x = Math.PI / 2;
-  collarBtn.position.set(0.24, 3.97, 0.62);
+  collarBtn.position.set(0.24, 3.91, 0.530);
   g.add(collarBtn);
 
-  // Raised 3D gold chest button on overlapping asymmetrical jacket flap (viewer's right = +X)
-  const chestBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.042, 16), goldMat);
+  // Raised 3D gold chest button on overlapping side-closing flap (viewer right = +X)
+  const chestBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.044, 16), goldMat);
   chestBtn.rotation.x = Math.PI / 2;
-  chestBtn.position.set(0.48, 3.66, 0.52);
+  chestBtn.position.set(0.49, 3.66, 0.535);
   chestBtn.castShadow = true;
   g.add(chestBtn);
 
-  // Subtle jacket bottom hem overhang
-  const hem = new THREE.Mesh(makeBeveledBox(2.04, 0.13, 1.08, 0.04), shadeMat);
-  hem.position.set(0, 2.04, 0);
+  // Loose slightly flared jacket bottom hem overhang resting naturally over baggy pants
+  const hem = new THREE.Mesh(makeBeveledBox(2.08, 0.15, 1.12, 0.055), shadeMat);
+  hem.position.set(0, 2.02, 0);
   hem.castShadow = true;
   hem.receiveShadow = true;
   g.add(hem);
 
-  // Small black belt loops peeking cleanly along bottom waistband front
-  for (const lx of [-0.74, -0.34, 0.34, 0.74]) {
-    const loop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 0.05), loopMat);
-    loop.position.set(lx, 1.98, 0.535);
+  // Small black belt loops peeking cleanly beneath bottom edge of jacket hem
+  for (const lx of [-0.72, -0.34, 0.34, 0.72]) {
+    const loop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.045), loopMat);
+    loop.position.set(lx, 1.92, 0.558);
     g.add(loop);
   }
 
-  // White front waist drawstring knot + two drooping pointed sash ends over the baggy pants
+  // White front waist drawstring knot + two flat drooping tapered sash ribbons (no stiff cone spikes!)
   const knot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 8), sashMat);
-  knot.position.set(0.0, 1.98, 0.555);
+  knot.scale.set(1.15, 0.9, 0.72);
+  knot.position.set(0.0, 1.94, 0.578);
   knot.castShadow = true;
   g.add(knot);
 
+  const ribbonShape = new THREE.Shape();
+  ribbonShape.moveTo(-0.045, 0);
+  ribbonShape.quadraticCurveTo(-0.058, -0.28, -0.028, -0.58);
+  ribbonShape.lineTo(0.0, -0.64);
+  ribbonShape.lineTo(0.032, -0.56);
+  ribbonShape.quadraticCurveTo(0.052, -0.28, 0.042, 0);
+  ribbonShape.closePath();
+  const ribbonGeo = new THREE.ExtrudeGeometry(ribbonShape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 });
   for (const sx of [-1, 1]) {
-    const tie = new THREE.Mesh(new THREE.ConeGeometry(0.066, 0.58, 10), sashMat);
-    tie.position.set(sx * 0.10, 1.69, 0.565);
-    tie.rotation.set(-0.08, 0, sx * 0.16 + Math.PI);
-    tie.scale.set(1.0, 1.0, 0.45);
+    const tie = new THREE.Mesh(ribbonGeo, sashMat);
+    tie.position.set(sx * 0.04, 1.93, 0.572);
+    tie.rotation.set(-0.05, sx * 0.10, sx * 0.18);
     tie.castShadow = true;
     g.add(tie);
   }
@@ -101,39 +128,31 @@ export function buildTorsoDetails(): THREE.Group {
   return g;
 }
 
-/** Chunkier rounded sleeve cuff rim + shaped beveled tan hand peeking cleanly underneath (local shoulder pivot coords). */
+/** Chunkier rounded sleeve cuff rim + shaped beveled tan forearm/hand peeking cleanly underneath. */
 export function buildArmDetails(sx: number): THREE.Group {
   const g = new THREE.Group();
-  const cuffMat = new THREE.MeshStandardMaterial({ color: "#e6edf4", roughness: 0.76, metalness: 0 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: "#d99d72", roughness: 0.72, metalness: 0 });
-  const ax = sx * 0.59; // slight outward offset creating clear rounded shoulder cleft beside torso!
+  const cuffMat = new THREE.MeshStandardMaterial({ color: "#e4ecf4", roughness: 0.78, metalness: 0 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: "#d99f74", roughness: 0.74, metalness: 0 });
+  const ax = sx * 0.58; // clean distinct gap separating chunky rounded arm from torso!
 
-  // Softly domed, rounded chunky upper shoulder cap sitting slightly below torso shoulder line
-  const shoulderCap = new THREE.Mesh(
-    makeBeveledBox(1.04, 0.24, 1.04, 0.115),
-    new THREE.MeshStandardMaterial({ color: "#f2f4f8", roughness: 0.76 }),
-  );
-  shoulderCap.position.set(ax, -0.15, 0);
-  shoulderCap.castShadow = true;
-  shoulderCap.receiveShadow = true;
-  g.add(shoulderCap);
-
-  // Subtle recessed dark-cool shadow crease strip along inner arm top seam
-  const seamMat = new THREE.MeshStandardMaterial({ color: "#c3cdd9", roughness: 0.85, metalness: 0 });
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.62, 0.98), seamMat);
-  seam.position.set(sx * 0.045, -0.96, 0);
-  g.add(seam);
-
-  // Rolled cuff rim around wrist
-  const cuff = new THREE.Mesh(makeBeveledBox(1.09, 0.12, 1.09, 0.045), cuffMat);
-  cuff.position.set(ax, -1.72, 0);
+  // Softly rolled puffy cuff rim hugging wrist
+  const cuff = new THREE.Mesh(makeBeveledBox(1.14, 0.14, 1.12, 0.055), cuffMat);
+  cuff.position.set(ax, -1.66, 0.0);
   cuff.castShadow = true;
   cuff.receiveShadow = true;
   g.add(cuff);
 
-  // Shaped beveled tan hand peeking slightly narrower beneath cuff (matches zoom_jacket_hands.png)
-  const hand = new THREE.Mesh(makeBeveledBox(0.94, 0.28, 0.88, 0.058), skinMat);
-  hand.position.set(ax, -1.91, 0.01);
+  // Subtle dark-cool cuff underside rim shadow
+  const wristShade = new THREE.Mesh(
+    makeBeveledBox(0.95, 0.06, 0.92, 0.02),
+    new THREE.MeshStandardMaterial({ color: "#b6805a", roughness: 0.78 }),
+  );
+  wristShade.position.set(ax, -1.73, 0.0);
+  g.add(wristShade);
+
+  // Shaped chunky beveled tan hand (wider/taller matching avatar_front & side references!)
+  const hand = new THREE.Mesh(makeBeveledBox(0.98, 0.34, 0.92, 0.072), skinMat);
+  hand.position.set(ax, -1.89, 0.01);
   hand.castShadow = true;
   hand.receiveShadow = true;
   g.add(hand);
@@ -141,52 +160,78 @@ export function buildArmDetails(sx: number): THREE.Group {
   return g;
 }
 
-/** Smooth single-piece flared baggy trouser shell + chunky rounded white sneaker toe cap (local hip pivot coords). */
+/** Flared baggy black trouser shell with sculpted folds + chunky rounded white sneakers with rubber soles. */
 export function buildLegDetails(sx: number): THREE.Group {
   const g = new THREE.Group();
-  const pantMat = new THREE.MeshStandardMaterial({ color: "#1f2330", roughness: 0.88, metalness: 0.02 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: HERO_COLORS.shoeWhite, roughness: 0.62, metalness: 0.02 });
-  const soleMat = new THREE.MeshStandardMaterial({ color: "#c9ced8", roughness: 0.78, metalness: 0 });
+  const soleMat = new THREE.MeshStandardMaterial({ color: "#c4cbd6", roughness: 0.78, metalness: 0 });
+  const seamMat = new THREE.MeshStandardMaterial({ color: "#aeb6c4", roughness: 0.76, metalness: 0 });
 
-  // Single smooth flared baggy leg shell (gentle swell down to bunched ankle cuff, no harsh step!)
-  const bagGeo = new THREE.BoxGeometry(1.06, 1.76, 1.08, 4, 10, 4);
-  const pos = bagGeo.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const s = (0.88 - y) / 1.76; // 0 = hip top, 1 = ankle cuff
-    // Soft baggy flare swelling outward toward lower calf, gently tapering right at sneaker collar
-    const flare = 1.0 + 0.14 * Math.sin(s * Math.PI * 0.85) + 0.06 * s;
-    const round = 0.95 + 0.05 * Math.cos(Math.min(1, Math.hypot(x / 0.53, z / 0.54)));
-    pos.setXYZ(i, x * flare * round + sx * 0.04 * s, y, z * (0.98 + 0.12 * Math.sin(s * Math.PI * 0.85)));
-  }
-  bagGeo.computeVertexNormals();
-  const bag = new THREE.Mesh(bagGeo, pantMat);
-  bag.position.set(sx * 0.02, -0.88, 0.01);
-  bag.castShadow = true;
-  bag.receiveShadow = true;
-  g.add(bag);
-
-  // Chunky white sneaker base extending slightly forward (+Z)
-  const shoe = new THREE.Mesh(makeBeveledBox(1.02, 0.25, 1.24, 0.055), shoeMat);
-  shoe.position.set(sx * 0.03, -1.875, 0.07);
+  // Chunky white sneaker base extending neatly forward (+Z), feet resting solidly at y = -2.0 (world y = 0!)
+  const shoe = new THREE.Mesh(makeBeveledBox(1.06, 0.27, 1.28, 0.06), shoeMat);
+  shoe.position.set(sx * 0.03, -1.865, 0.08);
   shoe.castShadow = true;
   shoe.receiveShadow = true;
   g.add(shoe);
 
-  // Rounded front toe bumper
-  const toe = new THREE.Mesh(new THREE.SphereGeometry(0.49, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), shoeMat);
+  // Smooth rounded front toe bumper
+  const toe = new THREE.Mesh(new THREE.SphereGeometry(0.51, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), shoeMat);
   toe.scale.set(1.02, 0.50, 0.48);
-  toe.position.set(sx * 0.03, -2.0, 0.62);
+  toe.position.set(sx * 0.03, -1.985, 0.64);
   toe.castShadow = true;
   g.add(toe);
 
-  // Crisp light-grey rubber sole rim
-  const sole = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.07, 1.26), soleMat);
-  sole.position.set(sx * 0.03, -1.968, 0.07);
+  // Distinct light-grey rubber sole rim sitting flush on floor y = -2.0
+  const sole = new THREE.Mesh(makeBeveledBox(1.09, 0.085, 1.32, 0.025, 1), soleMat);
+  sole.position.set(sx * 0.03, -1.958, 0.085);
   sole.receiveShadow = true;
   g.add(sole);
 
+  // Subtle sneaker upper tongue & toe-cap ridge line matching avatar_front.jpg
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.022, 0.03), seamMat);
+  seam.position.set(sx * 0.03, -1.815, 0.725);
+  g.add(seam);
+
   return g;
+}
+
+/** Sculpted flared baggy trouser BufferGeometry with soft rounded corners & hip-to-calf flare. */
+export function makeBaggyLegGeo(sx: number): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(1.08, 1.78, 1.10, 6, 12, 6);
+  const pos = geo.getAttribute("position");
+  const hw = 0.54;
+  const hh = 0.89;
+  const hd = 0.55;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    const y = pos.getY(i);
+    let z = pos.getZ(i);
+    const s = (hh - y) / 1.78; // 0 = hip top, 1 = ankle cuff above sneaker
+
+    // Tuck upper hip edge subtly inside jacket hem overhang so walk swing shows no sharp corner lip
+    const hipTuck = s < 0.12 ? 0.90 + 0.10 * (s / 0.12) : 1.0;
+
+    // Baggy outward flare peaking softly around lower thigh/calf, bunching slightly at ankle cuff
+    const flare = 0.98 + 0.17 * Math.sin(s * Math.PI * 0.86) + 0.07 * s;
+    const zFlare = 0.98 + 0.14 * Math.sin(s * Math.PI * 0.84) + 0.03 * s;
+
+    // Gentle fabric fold wave right around knee height (s ≈ 0.52..0.72)
+    const kneeWave = 1.0 + 0.035 * Math.sin(s * Math.PI * 3.2);
+
+    // Round rectangular corners gently so baggy legs read full and soft
+    const nx = x / hw;
+    const nz = z / hd;
+    const corner = Math.max(Math.abs(nx), Math.abs(nz));
+    const rad = Math.hypot(nx, nz);
+    if (rad > 0.01) {
+      const roundBlend = 0.22;
+      const sc = (1 - roundBlend) + roundBlend * (corner / rad);
+      x *= sc;
+      z *= sc;
+    }
+
+    pos.setXYZ(i, x * flare * kneeWave * hipTuck + sx * 0.045 * s, y, z * zFlare * kneeWave * hipTuck);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }

@@ -10,7 +10,7 @@ import { buildBackItem } from "./backItem";
 import { buildHeroHair } from "./hair";
 import { buildHeroHat } from "./hat";
 import { HERO_COLORS, HERO_DEF } from "./heroDef";
-import { buildArmDetails, buildLegDetails, buildTorsoDetails } from "./outfitMeshes";
+import { buildArmDetails, buildLegDetails, buildTorsoDetails, makeBaggyLegGeo, makeRoundedSleeveGeo } from "./outfitMeshes";
 import {
   heroArmSide,
   heroHeadTexture,
@@ -20,9 +20,7 @@ import {
   heroTorsoSide,
 } from "./textures";
 
-const LIMB = new THREE.BoxGeometry(1.04, 1.74, 1.02);
-const LEG = new THREE.BoxGeometry(1.0, 2, 1.02);
-const TORSO = new THREE.BoxGeometry(1.96, 1.98, 1.04);
+const TORSO = new THREE.BoxGeometry(1.94, 1.98, 1.04);
 const d2r = Math.PI / 180;
 
 const mat = (o: THREE.MeshStandardMaterialParameters) =>
@@ -58,7 +56,7 @@ export class HeroAvatar {
     torso.position.y = 2.99;
     this.lean.add(torso);
 
-    // 3D jacket details (collar, gold buttons, shoulder bevel, hem overhang, belt loops, white drawstrings)
+    // 3D jacket details (collar, gold buttons, shoulder bevel, loose hem, belt loops, white drawstrings)
     this.lean.add(buildTorsoDetails());
 
     // Long black item strapped diagonally across the back + front shoulder strap
@@ -67,7 +65,8 @@ export class HeroAvatar {
     // === Arms & Legs (using exact engine shoulder/hip pivot coordinates & rotation orders) ===
     const armOuter = mat({ map: heroArmSide("side") });
     const armTop = mat({ color: HERO_COLORS.jacketWhite });
-    const handMat = mat({ color: "#d99d72" });
+    const handMat = mat({ color: "#d99f74" });
+    const sleeveGeo = makeRoundedSleeveGeo(1.08, 1.66, 1.06);
 
     for (const s of ["L", "R"] as const) {
       const sx = s === "L" ? 1 : -1;
@@ -77,11 +76,14 @@ export class HeroAvatar {
       // Arm shoulder pivot at top corner of torso (±1, 4, 0)
       this.shoulder[s].position.set(sx * 1, 4, 0);
       this.shoulder[s].rotation.order = "ZXY";
-      const arm = shadow(new THREE.Mesh(LIMB, [armOuter, armOuter, armTop, handMat, armFront, armBack]));
-      // Slight outward & lower offset gives a distinct rounded shoulder break from the torso (matches reference!)
-      arm.position.set(sx * 0.59, -1.04, 0);
-      this.shoulder[s].add(arm);
-      this.shoulder[s].add(buildArmDetails(sx));
+      const armGrp = new THREE.Group();
+      // Subtle natural relaxed outward angle baked onto child mesh so poses stay clean
+      armGrp.rotation.z = sx * 0.025;
+      const arm = shadow(new THREE.Mesh(sleeveGeo, [armOuter, armOuter, armTop, handMat, armFront, armBack]));
+      arm.position.set(sx * 0.58, -0.88, 0);
+      armGrp.add(arm);
+      armGrp.add(buildArmDetails(sx));
+      this.shoulder[s].add(armGrp);
       this.lean.add(this.shoulder[s]);
 
       // Leg hip pivot at (±0.5, 2, 0)
@@ -96,8 +98,9 @@ export class HeroAvatar {
         s === "L"
           ? [lOuter, lInner, lTop, sole, lFront, lBack]
           : [lInner, lOuter, lTop, sole, lFront, lBack];
-      const leg = shadow(new THREE.Mesh(LEG, legMats));
-      leg.position.y = -1;
+      // Sculpted single-piece flared baggy pants (no overlapping rectangular BoxGeometry!)
+      const leg = shadow(new THREE.Mesh(makeBaggyLegGeo(sx), legMats));
+      leg.position.set(sx * 0.02, -0.89, 0.01);
       this.hip[s].add(leg);
       this.hip[s].add(buildLegDetails(sx));
       this.lean.add(this.hip[s]);

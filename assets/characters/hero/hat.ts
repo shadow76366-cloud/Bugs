@@ -13,6 +13,39 @@ import { heroBowTailTexture, heroCrownTexture, heroHatTexture, heroMedallionText
 type Ctrl4 = [number, number, number, number]; // [x, y, z, extra] (extra = halfThick for brim)
 const BAND_OFFSET = 0.015;
 
+/** Merge compatible BufferGeometries (position/normal/uv, indexed or non-indexed) into one fast mesh. */
+function mergeStaticGeos(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const normalized = geos.map((src) => {
+    const g = src.index ? src.toNonIndexed() : src.clone();
+    if (!g.getAttribute("normal")) g.computeVertexNormals();
+    if (!g.getAttribute("uv")) {
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute("position").count * 2), 2));
+    }
+    return g;
+  });
+  let total = 0;
+  for (const g of normalized) total += g.getAttribute("position").count;
+  const positions = new Float32Array(total * 3);
+  const normals = new Float32Array(total * 3);
+  const uvs = new Float32Array(total * 2);
+  let off = 0;
+  for (const g of normalized) {
+    const p = g.getAttribute("position");
+    const n = g.getAttribute("normal");
+    const u = g.getAttribute("uv");
+    positions.set(p.array as Float32Array, off * 3);
+    normals.set(n.array as Float32Array, off * 3);
+    uvs.set(u.array as Float32Array, off * 2);
+    off += p.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  out.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return out;
+}
+
 /** Smooth periodic Catmull-Rom interpolation across a closed ring of control points. */
 function samplePeriodicRing(ring: Ctrl4[], theta: number): Ctrl4 {
   const n = ring.length;
@@ -566,7 +599,8 @@ function buildMask(): THREE.Group {
   g.add(bodyMesh);
 
   const pearlMat = new THREE.MeshStandardMaterial({ color: "#f9f8fa", roughness: 0.18, metalness: 0.14 });
-  const pearlGeo = new THREE.SphereGeometry(S(0.022), 10, 8);
+  const pearlBaseGeo = new THREE.SphereGeometry(S(0.022), 10, 8);
+  const pearlGeos: THREE.BufferGeometry[] = [];
   const dots: [number, number][] = [
     [-0.31, 0.072], [-0.25, 0.100], [-0.19, 0.114], [-0.125, 0.114],
     [0.12, 0.105], [0.19, 0.130], [0.27, 0.145], [0.35, 0.145],
@@ -580,10 +614,13 @@ function buildMask(): THREE.Group {
     const ry = sx0 * sinT + sy0 * cosT;
     const th = thetaC - rx / 0.80;
     const v = Math.min(0.90, Math.max(0.03, vC + ry / 0.68));
-    const dot = new THREE.Mesh(pearlGeo, pearlMat);
-    dot.position.copy(evalCrown(th, v, BAND_OFFSET + 0.043));
-    g.add(dot);
+    const pg = pearlBaseGeo.clone();
+    const p = evalCrown(th, v, BAND_OFFSET + 0.043);
+    pg.translate(p.x, p.y, p.z);
+    pearlGeos.push(pg);
   }
+  pearlBaseGeo.dispose();
+  g.add(new THREE.Mesh(mergeStaticGeos(pearlGeos), pearlMat));
   return g;
 }
 
@@ -762,28 +799,39 @@ function buildMedallion(): THREE.Group {
   return g;
 }
 
-/** Approved faceted burgundy bead chains + open 3-hole heart charm attached to the new wavy brim. */
+/** Approved faceted burgundy bead chains + open 3-hole heart charm attached to the new wavy brim (beads & cords merged into 1 mesh). */
 function buildBeadChains(): THREE.Group {
   const g = new THREE.Group();
   const beadMat = new THREE.MeshStandardMaterial({ color: "#33060f", roughness: 0.28, metalness: 0.30 });
   const beadGeo = new THREE.OctahedronGeometry(0.044, 0);
+  const beadGeos: THREE.BufferGeometry[] = [];
+  const mat4 = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const one = new THREE.Vector3(1, 1, 1);
 
   const addChain = (samples: [number, number, number][], count: number) => {
     const curve = new THREE.CatmullRomCurve3(samples.map(([th, s, lift]) => evalBrimTop(th, s, lift)));
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.008, 6, false), beadMat));
+    beadGeos.push(new THREE.TubeGeometry(curve, 24, 0.008, 6, false));
     for (let i = 0; i <= count; i++) {
       const t = i / count;
-      const b = new THREE.Mesh(beadGeo, beadMat);
-      b.position.copy(curve.getPoint(t));
-      b.rotation.set(t * 2.1, t * 1.4, 0.35);
-      b.castShadow = true;
-      g.add(b);
+      const bg = beadGeo.clone();
+      euler.set(t * 2.1, t * 1.4, 0.35);
+      quat.setFromEuler(euler);
+      mat4.compose(curve.getPoint(t), quat, one);
+      bg.applyMatrix4(mat4);
+      beadGeos.push(bg);
     }
   };
 
   addChain([[2.98, 0.08, 0.034], [2.68, 0.24, 0.034], [2.32, 0.35, 0.034], [1.92, 0.26, 0.034], [1.62, 0.12, 0.034]], 17);
   addChain([[2.90, 0.12, 0.034], [2.62, 0.48, 0.034], [2.32, 0.78, 0.034], [1.98, 0.90, 0.034], [1.64, 0.72, 0.034], [1.36, 0.36, 0.034]], 25);
   addChain([[2.02, 0.14, 0.036], [2.06, 0.46, 0.036], [2.09, 0.78, 0.036], [2.11, 0.97, 0.034]], 11);
+  beadGeo.dispose();
+
+  const mergedBeads = new THREE.Mesh(mergeStaticGeos(beadGeos), beadMat);
+  mergedBeads.castShadow = true;
+  g.add(mergedBeads);
 
   const heart = new THREE.Shape();
   heart.moveTo(0, -0.20);
@@ -810,7 +858,7 @@ function buildBeadChains(): THREE.Group {
   return g;
 }
 
-/** Approved compact diagonal fan of 3 broad dark-red leaf sprigs re-attached to the new crown corner. */
+/** Approved compact diagonal fan of 3 broad dark-red leaf sprigs (stems merged into 1 mesh, leaves merged into 1 mesh). */
 function buildFeathers(): THREE.Group {
   const g = new THREE.Group();
   const stemMat = new THREE.MeshStandardMaterial({ color: "#3b060e", roughness: 0.58 });
@@ -823,32 +871,46 @@ function buildFeathers(): THREE.Group {
   leafShapeL.moveTo(0, 0); leafShapeL.lineTo(0.072, 0.120); leafShapeL.lineTo(-0.038, 0.215); leafShapeL.lineTo(-0.118, 0.068); leafShapeL.closePath();
   const leafGeoL = new THREE.ShapeGeometry(leafShapeL, 1);
 
-  const makeSprig = (rootTheta: number, rootV: number, deltas: [number, number, number][], leafPairs: number, scale = 1) => {
-    const fg = new THREE.Group();
+  const stemGeos: THREE.BufferGeometry[] = [];
+  const leafGeos: THREE.BufferGeometry[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const qBase = new THREE.Quaternion();
+  const qRotZ = new THREE.Quaternion();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const mat4 = new THREE.Matrix4();
+  const scl = new THREE.Vector3();
+
+  const addSprig = (rootTheta: number, rootV: number, deltas: [number, number, number][], leafPairs: number, scale = 1) => {
     const root = evalCrown(rootTheta, rootV, -0.012);
     const curve = new THREE.CatmullRomCurve3(deltas.map(([dx, dy, dz]) => new THREE.Vector3(root.x + dx, root.y + dy, root.z + dz)));
-    fg.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.011 * scale, 6, false), stemMat));
+    stemGeos.push(new THREE.TubeGeometry(curve, 12, 0.011 * scale, 6, false));
     for (let i = 0; i < leafPairs; i++) {
       const t = 0.26 + (i / Math.max(1, leafPairs - 1)) * 0.62;
       const p = curve.getPoint(t);
       const tang = curve.getTangent(t).normalize();
       const s = scale * (0.80 + 0.30 * Math.sin(((i + 0.5) / leafPairs) * Math.PI));
       for (const side of [-1, 1]) {
-        const leaf = new THREE.Mesh(side === 1 ? leafGeoR : leafGeoL, leafMat);
-        leaf.position.copy(p);
-        leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tang);
-        leaf.rotateZ(side * 0.34);
-        leaf.scale.setScalar(s);
-        fg.add(leaf);
+        const lg = (side === 1 ? leafGeoR : leafGeoL).clone();
+        qBase.setFromUnitVectors(up, tang);
+        qRotZ.setFromAxisAngle(zAxis, side * 0.34);
+        qBase.multiply(qRotZ);
+        scl.set(s, s, s);
+        mat4.compose(p, qBase, scl);
+        lg.applyMatrix4(mat4);
+        leafGeos.push(lg);
       }
     }
-    return fg;
   };
 
   // Traced from front_grid.png (upper-left crown edge fanning up-left!)
-  g.add(makeSprig(2.68, 0.48, [[0, 0, 0], [-0.04, 0.26, -0.03], [-0.08, 0.52, -0.05], [-0.12, 0.74, -0.07]], 4, 0.96));
-  g.add(makeSprig(2.80, 0.44, [[0, 0, 0], [-0.14, 0.20, -0.02], [-0.29, 0.39, -0.04], [-0.43, 0.54, -0.06]], 4, 0.90));
-  g.add(makeSprig(2.90, 0.42, [[0, -0.02, 0], [-0.14, 0.08, -0.02], [-0.28, 0.17, -0.03], [-0.38, 0.24, -0.04]], 3, 0.72));
+  addSprig(2.68, 0.48, [[0, 0, 0], [-0.04, 0.26, -0.03], [-0.08, 0.52, -0.05], [-0.12, 0.74, -0.07]], 4, 0.96);
+  addSprig(2.80, 0.44, [[0, 0, 0], [-0.14, 0.20, -0.02], [-0.29, 0.39, -0.04], [-0.43, 0.54, -0.06]], 4, 0.90);
+  addSprig(2.90, 0.42, [[0, -0.02, 0], [-0.14, 0.08, -0.02], [-0.28, 0.17, -0.03], [-0.38, 0.24, -0.04]], 3, 0.72);
+  leafGeoR.dispose();
+  leafGeoL.dispose();
+
+  g.add(new THREE.Mesh(mergeStaticGeos(stemGeos), stemMat));
+  g.add(new THREE.Mesh(mergeStaticGeos(leafGeos), leafMat));
   return g;
 }
 

@@ -345,9 +345,14 @@ const CARD_SIDE_TENDRILS: LockSpec[] = [
 
 type TexId = 0 | 1 | 2 | 3 | 4;
 
-const matCache: THREE.MeshStandardMaterial[] = [];
-function getCardMaterials(): THREE.MeshStandardMaterial[] {
-  if (matCache.length === 5) return matCache;
+const ATLAS_COLS = 3;
+const ATLAS_ROWS = 2;
+const TILE_W = 512;
+const TILE_H = 512;
+
+let atlasMatCache: THREE.MeshStandardMaterial | null = null;
+function getHairAtlasMaterial(): THREE.MeshStandardMaterial {
+  if (atlasMatCache) return atlasMatCache;
   const canvases = [
     paintCardCanvas(CARD_BACK_VOLUME, [[0.20, 0], [0.74, 0], [0.70, 0.24], [0.22, 0.24]]),
     paintCardCanvas(CARD_HERO_SWOOPS, [[0.24, 0], [0.68, 0], [0.64, 0.16], [0.26, 0.16]]),
@@ -355,19 +360,40 @@ function getCardMaterials(): THREE.MeshStandardMaterial[] {
     paintCardCanvas(CARD_BACK_LONG, [[0.22, 0], [0.78, 0], [0.74, 0.26], [0.24, 0.26]]),
     paintCardCanvas(CARD_SIDE_TENDRILS),
   ];
-  for (const c of canvases) {
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    matCache.push(new THREE.MeshStandardMaterial({
-      map: t,
-      alphaTest: 0.45,
-      roughness: 0.62,
-      metalness: 0.02,
-      side: THREE.DoubleSide,
-    }));
+  const atlas = document.createElement("canvas");
+  atlas.width = ATLAS_COLS * TILE_W;
+  atlas.height = ATLAS_ROWS * TILE_H;
+  const ag = atlas.getContext("2d")!;
+  ag.clearRect(0, 0, atlas.width, atlas.height);
+  for (let i = 0; i < canvases.length; i++) {
+    const col = i % ATLAS_COLS;
+    const row = Math.floor(i / ATLAS_COLS);
+    ag.drawImage(canvases[i], col * TILE_W, row * TILE_H);
   }
-  return matCache;
+  const tex = new THREE.CanvasTexture(atlas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  atlasMatCache = new THREE.MeshStandardMaterial({
+    map: tex,
+    alphaTest: 0.45,
+    roughness: 0.62,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  return atlasMatCache;
+}
+
+/** Map local [0..1] card UV cleanly inside tile `texId` of the 3x2 atlas (with tiny pad preventing linear bleed). */
+function atlasUV(texId: TexId, u: number, v: number): [number, number] {
+  const pad = 2 / TILE_W;
+  const cu = pad + u * (1 - pad * 2);
+  const cv = pad + v * (1 - pad * 2);
+  const col = texId % ATLAS_COLS;
+  const row = Math.floor(texId / ATLAS_COLS);
+  // Canvas row 0 is at the TOP -> UV y = 1 - (row + (1 - cv)) / ATLAS_ROWS
+  const au = (col + cu) / ATLAS_COLS;
+  const av = (ATLAS_ROWS - 1 - row + cv) / ATLAS_ROWS;
+  return [au, av];
 }
 
 // ============================================================================================
@@ -576,7 +602,8 @@ function buildHairCardGeo(c: CardSpec): THREE.BufferGeometry {
       }
 
       positions.push(px, py, pz);
-      uvs.push(c.flipX ? 1 - u : u, 1 - v);
+      const [au, av] = atlasUV(c.tex, c.flipX ? 1 - u : u, 1 - v);
+      uvs.push(au, av);
     }
   }
 
@@ -737,19 +764,12 @@ export function buildHeroHair(): THREE.Group {
   baseMesh.receiveShadow = true;
   g.add(baseMesh);
 
-  // 2) Bucket & merge 52 wide + thin-tendril curved alphaTest hair cards into 5 fast meshes!
-  const mats = getCardMaterials();
-  const buckets: THREE.BufferGeometry[][] = [[], [], [], [], []];
-  for (const spec of HERO_CARDS) {
-    buckets[spec.tex].push(buildHairCardGeo(spec));
-  }
-  for (let i = 0; i < 5; i++) {
-    if (buckets[i].length === 0) continue;
-    const mesh = new THREE.Mesh(mergeGeos(buckets[i]), mats[i]);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    g.add(mesh);
-  }
+  // 2) Merge all 52 curved alphaTest hair cards into 1 single fast mesh using the 3x2 atlas!
+  const cardGeos = HERO_CARDS.map((spec) => buildHairCardGeo(spec));
+  const cardsMesh = new THREE.Mesh(mergeGeos(cardGeos), getHairAtlasMaterial());
+  cardsMesh.castShadow = true;
+  cardsMesh.receiveShadow = true;
+  g.add(cardsMesh);
 
   return g;
 }

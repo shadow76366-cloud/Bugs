@@ -1,4 +1,7 @@
 {
+  "hero":   { "skin": "#d29666", "hair": { "style": "bald", "color": "#f2f2f6", "accent": "#63101d" },
+              "outfit": { "torso": { "kind": "plain", "color": "#f0f3f7" },
+                          "sleeves": { "color": "#f0f3f7", "length": 0.87 }, "legs": { "color": "#232836", "shoes": "#f2f4f8" } } },
   "pip":    { "skin": "#d9a27a", "hair": { "style": "bun", "color": "#2a6f6a" },
               "outfit": { "torso": { "kind": "plain", "color": "#f2c230" },
                           "sleeves": { "color": "#f2c230", "cuff": "#2b3a67" }, "legs": { "color": "#2b3a67", "shoes": "#141826" } } },

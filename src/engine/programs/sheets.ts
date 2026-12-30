@@ -7,10 +7,15 @@ import defaultCast from "../../../data/cast.json";
 import { castFile } from "../../schema/cast";
 import { clips, evalClip } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { HeroAvatar } from "../../../assets/characters/hero";
 import { EXPRESSIONS } from "../avatar/faces";
 import { dayRig, programs, type Engine } from "../Engine";
 
+type AnyAvatar = Avatar | HeroAvatar;
 const castOf = (props: Record<string, unknown>) => castFile.parse(props.cast ?? defaultCast);
+const mainIdOf = (cast: ReturnType<typeof castOf>) => (cast.hero ? "hero" : Object.keys(cast)[0]);
+const makeActor = (id: string, mainId: string, def: ReturnType<typeof castOf>[string], expression: string): AnyAvatar =>
+  id === "hero" || id === mainId ? new HeroAvatar(expression) : new Avatar(def, expression);
 /** lay items out in rows facing the camera and frame them all */
 const grid = (e: Engine, n: number, perRow: number, dx: number, dz: number, place: (i: number, x: number, z: number) => void) => {
   const rows = Math.ceil(n / perRow);
@@ -23,10 +28,11 @@ const grid = (e: Engine, n: number, perRow: number, dx: number, dz: number, plac
 
 programs.add("sheet.cast", (e, props) => {
   dayRig(e.scene, 30);
-  const cast = castOf(props), ids = Object.keys(cast);
-  const avatars: Avatar[] = [];
+  const cast = castOf(props), ids = Object.keys(cast), mainId = mainIdOf(cast);
+  const avatars: AnyAvatar[] = [];
   grid(e, ids.length, 5, 4.4, 6.5, (i, x, z) => {
-    const a = new Avatar(cast[ids[i]], "neutralTalk");
+    const id = ids[i];
+    const a = makeActor(id, mainId, cast[id], id === "hero" || id === mainId ? "tiredFrown" : "neutralTalk");
     a.root.position.set(x, 0, z);
     e.scene.add(a.root);
     avatars.push(a);
@@ -37,9 +43,9 @@ programs.add("sheet.cast", (e, props) => {
 programs.add("sheet.head", (e, props) => { // one head, four views: front, left side, right side, back
   dayRig(e.scene, 30);
   e.scene.add(new THREE.AmbientLight("#ffffff", 0.9));
-  const cast = castOf(props), def = cast[Object.keys(cast)[0]];
+  const cast = castOf(props), mainId = mainIdOf(cast), def = cast[mainId];
   [0, Math.PI * 0.3, -Math.PI * 0.3, Math.PI].forEach((ry, i) => {
-    const a = new Avatar(def, "tiredFrown");
+    const a = makeActor(mainId, mainId, def, "tiredFrown");
     a.showOnlyHead();
     a.root.position.set(((i % 2) - 0.5) * 3.9, -Math.floor(i / 2) * 3.4, 0);
     a.root.rotation.y = ry;
@@ -53,10 +59,10 @@ programs.add("sheet.head", (e, props) => { // one head, four views: front, left 
 
 programs.add("sheet.faces", (e, props) => {
   dayRig(e.scene, 30);
-  const cast = castOf(props), def = cast[Object.keys(cast)[0]], names = Object.keys(EXPRESSIONS);
+  const cast = castOf(props), mainId = mainIdOf(cast), def = cast[mainId], names = Object.keys(EXPRESSIONS);
   // heads only, close enough to read every drawing; order matches Object.keys(EXPRESSIONS): left to right, top to bottom
   names.forEach((n, i) => {
-    const a = new Avatar(def, n);
+    const a = makeActor(mainId, mainId, def, n);
     a.showOnlyHead();
     a.root.position.set(((i % 6) - 2.5) * 1.9, -Math.floor(i / 6) * 1.9, 0);
     e.scene.add(a.root);
@@ -71,10 +77,10 @@ programs.add("sheet.faces", (e, props) => {
 
 programs.add("sheet.clips", (e, props) => {
   dayRig(e.scene, 30);
-  const cast = castOf(props), def = cast[Object.keys(cast)[0]], ids = clips.ids().filter((c) => c !== "rest");
-  const avatars: { a: Avatar; clip: string }[] = [];
+  const cast = castOf(props), mainId = mainIdOf(cast), def = cast[mainId], ids = clips.ids().filter((c) => c !== "rest");
+  const avatars: { a: AnyAvatar; clip: string }[] = [];
   grid(e, ids.length, 4, 5.2, 7.5, (i, x, z) => {
-    const a = new Avatar(def, "neutralTalk");
+    const a = makeActor(mainId, mainId, def, "tiredFrown");
     a.root.position.set(x, 0, z);
     a.root.rotation.y = 0.35;
     e.scene.add(a.root);
