@@ -828,79 +828,105 @@ function drawHeroDefaultFace(g: CanvasRenderingContext2D, S: number, opts: FaceO
     g.fillRect(P(cx - 0.14), P(0.54), P(0.28), P(0.28));
   }
 
-  // Exact wider, flatter, unimpressed reference eyes with clean tan nose-bridge gap
-  const ex = [0.312, 0.688];
-  const ey = 0.50;
-  const rx = 0.148;
-  const ry = 0.082; // flatter half-closed silhouette!
+  // Reworked bored, sleepy eyes matched directly to avatar_head_views.png front view:
+  // large solid black pupils filling most of each eye, heavy nearly-straight upper lid line
+  // with a thin crease above, subtle cool shadow under the top lid, and sleepy rounded lower rims.
+  const ex = [0.292, 0.708];
+  const ey = 0.514;
+  const rx = 0.160;
+  const ry = 0.098; // calmer bored/sleepy rounded curve with clean gap above cheek mark
 
   ex.forEach((cx, i) => {
     const side = i === 0 ? -1 : 1; // -1 viewer left (char right), +1 viewer right (char left)
+    // Calm level/barely-drooped sleepy tilt (NOT inward angry!)
+    const tiltRad = side * 0.018;
     g.save();
     g.translate(P(cx), P(ey));
+    g.rotate(tiltRad);
 
-    if (opts.blink) {
-      g.strokeStyle = ink;
-      g.lineWidth = P(0.028);
+    // Thin upper eyelid crease hovering gently above the lid (visible in ref_eyes_zoom.png)
+    const drawCrease = (yOff: number) => {
+      g.strokeStyle = "rgba(38, 22, 16, 0.58)";
+      g.lineWidth = P(0.010);
       g.lineCap = "round";
       g.beginPath();
-      g.moveTo(P(-rx * 0.92), P(0.0));
-      g.lineTo(P(rx * 0.92), P(0.008));
+      g.moveTo(P(-rx * 0.76), P(yOff - 0.003));
+      g.quadraticCurveTo(0, P(yOff - 0.015), P(rx * 0.76), P(yOff + 0.002));
+      g.stroke();
+    };
+
+    if (opts.blink) {
+      drawCrease(-0.030);
+      g.strokeStyle = ink;
+      g.lineWidth = P(0.029);
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(P(-rx * 0.94), P(0.012));
+      g.quadraticCurveTo(0, P(0.026), P(rx * 0.94), P(0.010));
       g.stroke();
       g.restore();
       return;
     }
 
-    // Flat straight top lid sloping infinitesimally inward, softly curved almond bottom
+    const topY = -0.044;
     const eyePath = () => {
       g.beginPath();
-      g.moveTo(P(-rx), P(-0.026));
-      g.lineTo(P(rx), P(-0.026));
-      g.bezierCurveTo(P(rx * 0.98), P(ry * 0.85), P(rx * 0.45), P(ry), 0, P(ry));
-      g.bezierCurveTo(P(-rx * 0.45), P(ry), P(-rx * 0.98), P(ry * 0.85), P(-rx), P(-0.026));
+      g.moveTo(P(-rx), P(topY));
+      g.lineTo(P(rx), P(topY));
+      // Rounded lower bowl hugging the large black pupil
+      g.bezierCurveTo(P(rx * 0.96), P(ry * 0.76), P(rx * 0.48), P(ry), 0, P(ry));
+      g.bezierCurveTo(P(-rx * 0.48), P(ry), P(-rx * 0.96), P(ry * 0.76), P(-rx), P(topY));
       g.closePath();
     };
 
     g.save();
     eyePath();
-    g.fillStyle = "#f9f9fc";
+    // Subtle cool upper-lid shading across the small white sclera wedges at the sides
+    const sclGrad = g.createLinearGradient(0, P(topY), 0, P(ry));
+    sclGrad.addColorStop(0.0, "#c8cdd8");
+    sclGrad.addColorStop(0.32, "#ebedf3");
+    sclGrad.addColorStop(1.0, "#f7f8fb");
+    g.fillStyle = sclGrad;
     g.fill();
     g.clip();
 
-    // Smaller solid black round pupil tucked against the heavy straight top lid, shifted slightly inward
-    const ix = -side * 0.022 + lx * 0.35;
-    const iy = 0.006 + ly * 0.25;
-    g.fillStyle = ink;
+    // Large solid black pupil filling most of the eye, cut cleanly flat by the heavy upper lid
+    const ix = -side * 0.016 + lx * 0.28;
+    const iy = 0.014 + ly * 0.20;
+    g.fillStyle = "#080607";
     g.beginPath();
-    g.ellipse(P(ix), P(iy), P(0.078), P(0.074), 0, 0, Math.PI * 2);
+    g.ellipse(P(ix), P(iy), P(0.098), P(0.088), 0, 0, Math.PI * 2);
     g.fill();
     g.restore();
 
-    // Crisp lower eyelid rim
-    g.strokeStyle = "#18110e";
-    g.lineWidth = P(0.015);
+    // Clean curved lower eyelid rim
+    g.strokeStyle = "#18100d";
+    g.lineWidth = P(0.016);
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(P(-rx * 0.94), P(-0.006));
-    g.bezierCurveTo(P(-rx * 0.86), P(ry * 0.82), P(-rx * 0.42), P(ry), 0, P(ry));
-    g.bezierCurveTo(P(rx * 0.42), P(ry), P(rx * 0.86), P(ry * 0.82), P(rx * 0.94), P(-0.006));
+    g.moveTo(P(-rx * 0.95), P(topY + 0.020));
+    g.bezierCurveTo(P(-rx * 0.88), P(ry * 0.76), P(-rx * 0.45), P(ry), 0, P(ry));
+    g.bezierCurveTo(P(rx * 0.45), P(ry), P(rx * 0.88), P(ry * 0.76), P(rx * 0.95), P(topY + 0.020));
     g.stroke();
 
-    // Faint delicate double outer under-eye lash line (clearly visible in zoom_eyes_bangs.png!)
-    g.strokeStyle = "rgba(42,26,18,0.52)";
-    g.lineWidth = P(0.008);
+    // Subtle delicate sweeping under-eye lash flick at outer corner (bored/sleepy softness)
+    g.strokeStyle = "rgba(42, 24, 16, 0.56)";
+    g.lineWidth = P(0.0085);
     g.beginPath();
-    g.moveTo(P(side * rx * 0.10), P(ry * 1.18));
-    g.quadraticCurveTo(P(side * rx * 0.58), P(ry * 1.12), P(side * rx * 0.96), P(ry * 0.55));
+    g.moveTo(P(-side * rx * 0.08), P(ry * 1.15));
+    g.quadraticCurveTo(P(side * rx * 0.54), P(ry * 1.16), P(side * rx * 1.02), P(ry * 0.36));
     g.stroke();
 
-    // Heavy straight upper eyelid bar (signature bored/unimpressed look!)
+    // Thin upper eyelid crease just above the heavy top lid
+    drawCrease(topY - 0.036);
+
+    // Heavy nearly-straight upper eyelid bar cutting sharply across the top of the large pupil
     g.strokeStyle = ink;
     g.lineWidth = P(0.036);
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(P(-rx - 0.010), P(-0.026));
-    g.lineTo(P(rx + 0.010), P(-0.026));
+    g.moveTo(P(-rx - 0.012), P(topY + 0.001));
+    g.quadraticCurveTo(0, P(topY - 0.007), P(rx + 0.012), P(topY + 0.001));
     g.stroke();
 
     g.restore();
