@@ -19,13 +19,22 @@ jobs:
         env:
           PAGE: ${{ inputs.page }}
         run: |
-          set -euo pipefail
-          curl -fsSL -A "Mozilla/5.0" "$PAGE" -o /tmp/page.html
-          DIRECT=$(grep -o '/dl/[^"]*/td2\.bin' /tmp/page.html | head -1)
+          exec > >(tee -a /tmp/log.txt) 2>&1
+          set -x
+          curl -fsSL -A "Mozilla/5.0" "$PAGE" -o /tmp/page.html || true
+          wc -c /tmp/page.html || true
+          DIRECT=$(grep -o '/dl/[^"]*/td2\.bin' /tmp/page.html | head -1) || true
           echo "direct: $DIRECT"
           test -n "$DIRECT"
-          curl -fsSL -A "Mozilla/5.0" "https://tmpfiles.org$DIRECT" -o /tmp/repo.bin
-          ls -la /tmp/repo.bin
+          curl -fsSL -A "Mozilla/5.0" -e "$PAGE" "https://tmpfiles.org$DIRECT" -o /tmp/repo.bin || true
+          ls -la /tmp/repo.bin || true
+          head -c 16 /tmp/repo.bin | od -c | head -2 || true
           git fetch /tmp/repo.bin 'refs/heads/*:refs/remotes/import/*'
           git log --oneline -3 refs/remotes/import/main
           git push --force origin refs/remotes/import/main:refs/heads/main
+      - name: Show log in the run summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 40 /tmp/log.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
