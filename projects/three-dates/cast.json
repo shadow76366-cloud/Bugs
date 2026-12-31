@@ -1,23 +1,24 @@
 {
  "hero": {
-  "skin": "#d29666",
+  "kind": "simpleHero",
+  "skin": "#f6d3b8",
   "hair": {
-   "style": "bald",
-   "color": "#f2f2f6",
-   "accent": "#63101d"
+   "style": "messyWhite",
+   "color": "#f4f5f8",
+   "accent": "#7a1220"
   },
   "outfit": {
    "torso": {
-    "kind": "plain",
-    "color": "#f0f3f7"
+    "kind": "hoodie",
+    "color": "#f4f6fa",
+    "stripe": "#d6242c"
    },
    "sleeves": {
-    "color": "#f0f3f7",
-    "length": 0.87
+    "color": "#f4f6fa"
    },
    "legs": {
-    "color": "#232836",
-    "shoes": "#f2f4f8"
+    "color": "#1e2230",
+    "shoes": "#f4f6fa"
    }
   }
  },

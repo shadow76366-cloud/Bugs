@@ -107,7 +107,7 @@ export const buildPark = (scene: THREE.Scene, p: ParkParams) => {
     const bulbPos = [x + Math.sin(yaw) * 2.1, 19.6, z + Math.cos(yaw) * 2.1];
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), new THREE.MeshStandardMaterial({ color: "#fff2c8", emissive: new THREE.Color("#ffd98a"), emissiveIntensity: lampsOn ? 2.2 : 0.2, roughness: 0.3 }));
     bulb.position.set(bulbPos[0], bulbPos[1], bulbPos[2]); scene.add(bulb);
-    const light = new THREE.PointLight("#ffd08a", lampsOn ? 150 : 0, 46, 1.8);
+    const light = new THREE.PointLight("#ffc070", lampsOn ? 80 : 0, 36, 2.0);
     light.position.set(bulbPos[0], bulbPos[1] - 0.6, bulbPos[2]); scene.add(light);
   }
 

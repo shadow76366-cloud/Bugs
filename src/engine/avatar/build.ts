@@ -35,9 +35,11 @@ export class Avatar {
   private hip: Record<"L" | "R", THREE.Group> = { L: new THREE.Group(), R: new THREE.Group() };
   private headMat: THREE.MeshStandardMaterial;
   private expression = "";
+  private bigEyes: boolean;
 
-  constructor(readonly def: HumanDef, expression = "neutralTalk") {
+  constructor(readonly def: HumanDef, expression = "neutralTalk", opts?: { bigEyes?: boolean }) {
     const { skin, outfit } = def;
+    this.bigEyes = !!opts?.bigEyes;
     this.root.add(this.lean);
     const shadow = (m: THREE.Mesh) => { m.castShadow = true; m.receiveShadow = true; return m; };
 
@@ -80,10 +82,11 @@ export class Avatar {
 
   /** swap the whole face decal (instant, as in the reference) */
   setExpression(name: string, opts?: FaceOpts) {
-    const key = faceKey(name, opts);
+    const o = this.bigEyes ? { ...opts, bigEyes: true } : opts;
+    const key = faceKey(name, o);
     if (key === this.expression) return;
     this.expression = key;
-    this.headMat.map = headTexture(this.def.skin, name, opts);
+    this.headMat.map = headTexture(this.def.skin, name, o);
     this.headMat.needsUpdate = true;
   }
 

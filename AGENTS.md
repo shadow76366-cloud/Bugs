@@ -336,32 +336,55 @@ slow; a local frame-rate test is not evidence of CI speed.
 
 ## 8. Project status: `three-dates` ("Three Dates Or Else")
 
-### Done
-- **Hero = Noah**: the approved `HeroAvatar` (white hair, dark red streaks, wide white hat) is used unchanged.
-- **Story-kit conversion** (`scripts/kit_convert.py`, run once against the `story-kit` branch checkout):
-  `assets/kit/cast.kit.json` (13 characters: emma=lily, liam=ben, mayor, 10 crowd extras; colours and styles copied
-  from the kit), `assets/kit/models/{wallClock,bookshelf,streetLamp,parkBench}.json` (Y-up), licence notes in
-  `assets/kit/`. Only what this video needs was converted.
-- **Engine additions** (all optional, existing videos are unchanged):
-  - `DogAvatar` (`src/engine/avatar/dog.ts`, `dogDef { kind: "dog" }` in `src/schema/cast.ts`), `topHat` hair style.
-  - Clips: `runAngry`, `beg`, `laughShake`, `bark`, `dogWag`, `dogSit`, `dogCreep`, `dogCower`, `sit`; crowd mood `angry`.
-  - Sets: `townSquare` (code-built square, clock tower reused from Nora, law sign), `park` (night/morning bench, lamps,
-    trees, path, houses), `mayorsOffice` (desk, chair, night window, portrait, plaque, bookshelf, wall clock, banker lamp).
-  - VFX: `tvwall` (secret files: rejection letter, crying mayor, angry poem, folder, static), `signCrash` (law sign topples).
-  - Canvas lettering uses the bundled Poppins font through `redrawWhenCanvasFont` (`src/engine/tex/textures.ts`);
-    headless Chrome here has no system fonts, so `fillText` with `sans-serif` draws nothing.
-- **Project** `projects/three-dates/`: `script.txt` (the user's words, unchanged), `voices.json` (Piper: Noah=ryan-high,
-  Emma=amy-medium, Liam=joe-medium, mayor=norman-medium; "Woof!" is silent and a bark sound plays), `music.json`
-  (story-kit town music, downloaded at prepare), `sfx.json` (missing sfx are rebuilt at prepare: kit clips from the
-  story-kit branch, dog barks from Openverse CC0 via `scripts/sfx_fetch.py`), `make_story.py` -> `story.json`
-  (52 shots, 22-31 cues per part, mean shot 1.8 s, end hold 32 frames), `cast.json` (hero, emma, liam, mayor, dog,
-  10 story-kit crowd characters), `beats.md`.
-- **Checks**: `npx tsc --noEmit` passes; `tools/prepare.py three-dates` runs end to end (281 captions, 116 sounds,
-  2817 frames, 93.9 s, RESULT: no problems found); storyboard frames from all 52 shots rendered locally and reviewed.
-- **Notes**: bench, lamps, TV wall and signs were tuned from the frames (bench rebuilt in code because the kit
-  bench model converts to a solid block; night TV shots use a lower bloom so the screens stay readable).
+### Approved rules for this video (from the user, round 7 - December 31, 2026)
+- **Script words do not change** (281 words, starts "In this town"). The story, the words and every other character
+  (Emma, Liam, the mayor, the dog, the 10 story-kit crowd characters) stay as they are. Do not redesign other assets.
+- **Hero = simple hero for now** (user: "Replace Noah with a simpler hero for now. Keep the old hero's files."):
+  short messy white hair with a few dark red streaks, NO hat, big clear black eyes, light skin, plain white hoodie
+  with one red stripe, black pants, white shoes. Face fully visible and well lit. The old approved `HeroAvatar`
+  (`assets/characters/hero/`) stays untouched; the project's `cast.json` uses `"kind": "simpleHero"` and
+  `reel.ts` / `sheets.ts` draw it with the plain `Avatar` + `bigEyes` + hair style `messyWhite` + torso `hoodie`.
+- **Look**: strong warm sun from one side, clear soft shadows, cooler fill, rim light on characters, deeper contrast.
+  Night: blue moonlight with warm lamp pools. Vertical 9:16, 720 x 1280. No ambient occlusion.
+- **Pacing**: a new camera angle and action every 1.5 to 2.0 s. Noah is not centred in front of the law sign.
+- **Voices**: all voices at 1.3x speed without changing pitch (Piper `length_scale` 0.769 = 1/1.3, pitch unchanged).
+  Captions, cuts and sounds follow the new word times (cues in `make_story.py` are word phrases, never frame numbers).
+- **Preview gate**: show 4 still pictures first (hero front, hero close-up, a day scene, a night scene) and wait for
+  the user's OK. The stills are in `projects/three-dates/check/`.
+- **Only 30 seconds after the OK**: render ONLY THE FIRST 30 SECONDS on GitHub Actions (`render.yml` input
+  `max_seconds` = 30, which sets `MAX_SECONDS` for `tools/prepare.py` / `scripts/build-video.ts` and trims the mix),
+  give the user the link and stop. **Do not render the full video until the user says "make the full video".**
+- Save to GitHub after each step.
+
+### Done (round 7)
+- Simple hero: `simpleHeroDef` (`kind: "simpleHero"`) + `SimpleHeroAvatar` behaviour in `reel.ts`/`sheets.ts`;
+  `bigEyes` open eyes in `faces.ts`; hair style `messyWhite`; torso print `hoodie`; `cast.json` hero updated.
+  Old hero files are unchanged.
+- Look rigs rewritten in `make_story.py` (`DAY_BRIGHT`, `PARK_MORNING`, `PARK_NIGHT`, `SQUARE_NIGHT`, `OFFICE*`):
+  warm side sun + cool hemisphere fill + rim light (`lights.rim` added to `LookPreset` and `applyLook`), deeper
+  contrast; night uses blue moonlight and the sets' warm lamp point lights (square lamps got point lights, park lamps
+  retuned). Ambience occlusion stays off.
+- Frame size 720 x 1280 (9:16) in `story.json`; cameras widened (vertical fov ~52-62) so the 9:16 frame keeps the
+  horizontal staging; new angles: over-the-shoulder, low/high angles, tilts, whip-ins, tracking.
+- Pacing: 48 shots, 83.10 s, every shot 1.50-2.00 s (mean 1.73 s), new camera + action each shot; cues retimed.
+- Voices: `voices.json` has `length_scale: "0.769"` on all spoken segments (1.3x, same pitch; "Woof!" stays silent).
+  `tools/prepare.py three-dates` ran end to end: 48 shots, 281 captions, 110 sounds, 2493 frames (83.10 s),
+  voice check "RESULT: no problems found".
+- Partial render support: `render.yml` input `max_seconds` -> `MAX_SECONDS` -> `build-video.ts` cuts the frame
+  total and drops later shots, `prepare.py` trims the mixed audio. Tested locally with `MAX_SECONDS=30`:
+  720x1280, 900 frames (30.00 s), 17 shots, 8 parts, audio 30.00 s.
+- 4 check stills rendered locally at 720x1280 and saved in `projects/three-dates/check/`
+  (`1_hero_front.jpg`, `2_hero_closeup.jpg`, `3_day_scene.jpg`, `4_night_scene.jpg`).
+- `npx tsc --noEmit` passes. Storyboard frames re-rendered and checked after the changes.
+
+### Earlier (round 6, release r7)
+- Story-kit conversion (`assets/kit/`), `DogAvatar`, `topHat`, clips, sets (`townSquare`, `park`, `mayorsOffice`,
+  `kitModels`, `lawSign`), vfx (`props`, `tvwall`, `signCrash`), Poppins canvas font fix. Full video `three-dates.mp4`
+  published as release `video-three-dates-r7` (run 52934028961).
+- Things only a viewing can judge (not checked): the voice mix (voice vs music, 1.3x voices), bark timing in shot 14,
+  the "CRACK" landing on the sign fall in shot 39.
 
 ### Left
-- Full render on GitHub Actions (`render.yml`, project `three-dates`) and a look at the joined video by the user.
-- Things only a viewing can judge: voice volume of the four Piper voices against the music, the bark timing in
-  shot 17, and the "CRACK" impact (sign falls over two shots: 43 starts the fall, 44 lands it).
+- Wait for the user's OK on the 4 still pictures.
+- After the OK: run `render.yml` with `project=three-dates`, `max_seconds=30`, give the link and stop.
+- Only after "make the full video": full render of `three-dates`.

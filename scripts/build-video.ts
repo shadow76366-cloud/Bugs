@@ -31,7 +31,8 @@ const FPS = 30, HOLD = story.endHoldFrames ?? 32; // 1.08 s of silent picture, a
 const SOUNDS = ["hit", "whoosh"];
 const checkWord = (i: number) => { if (!Number.isInteger(i) || i < 0 || i >= words.length) throw new Error(`word index ${i} out of range (0..${words.length - 1})`); };
 const frameOf = (i: number) => { checkWord(i); return Math.round(words[i].t * FPS); };
-const total = Math.round(speech_end * FPS) + HOLD;
+const MAXS = Number(process.env.MAX_SECONDS || 0); // optional partial render: only the first MAXS seconds
+const total = Math.min(Math.round(speech_end * FPS) + HOLD, MAXS > 0 ? Math.round(MAXS * FPS) : Infinity);
 
 const names: string[] = story.names ?? [], caps: string[] = story.sfx ?? [];
 const captionText = (spoken: string) => {
@@ -66,8 +67,8 @@ const starts: number[] = story.shots.map((s: { id: string; cue?: number; cueSoun
 });
 starts.forEach((f, i) => { if (i && f <= starts[i - 1]) throw new Error(`shot ${story.shots[i].id}: starts at frame ${f}, not after the previous shot (frame ${starts[i - 1]}). Cues must increase.`); });
 
-const shots = story.shots.map((s: any, i: number) => {
-  const start = starts[i], frames = (i + 1 < starts.length ? starts[i + 1] : total) - start;
+const shots = story.shots.map((s: any, i: number) => ({ s, i, start: starts[i] })).filter(({ start }) => start < total).map(({ s, i, start }) => {
+  const frames = (i + 1 < starts.length ? Math.min(starts[i + 1], total) : total) - start;
   if (frames < 3) throw new Error(`shot ${s.id}: only ${frames} frames long`);
   const local = (w: number) => frameOf(w) - start;
   const { cue, cueSound, sound, ...rest } = s;

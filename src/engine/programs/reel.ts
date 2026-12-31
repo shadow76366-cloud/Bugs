@@ -35,13 +35,17 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
   applyLook(scene, look, spec.shadow ? new THREE.Vector3(...spec.shadow.focus) : focus, spec.shadow?.extent ?? 14);
   const setFx = sets.get(spec.set)(scene, spec.setParams ?? {}, index * 7919 + 13) ?? [];
   const mainId = CAST.hero ? "hero" : Object.keys(CAST)[0];
+  const heroSimple = CAST.hero?.kind === "simpleHero";
+  const heroDefault = heroSimple ? "neutralTalk" : "tiredFrown";
   const actors = spec.actors.map((a) => {
     const def = CAST[a.character];
     if (!def) throw new Error(`shot ${spec.id}: unknown character "${a.character}". Known: ${Object.keys(CAST).join(", ")}`);
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
     const isHero = a.character === "hero" || a.character === mainId;
-    const av = isHero ? new HeroAvatar(a.faces?.[0]?.v ?? "tiredFrown") : def.kind === "dog" ? new DogAvatar(def, a.faces?.[0]?.v ?? "neutralTalk") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+    // the simple stand-in hero (kind "simpleHero") uses the plain blocky Avatar with big clear eyes; the approved HeroAvatar stays for every other hero definition
+    const simple = def.kind === "simpleHero";
+    const av = isHero && !simple ? new HeroAvatar(a.faces?.[0]?.v ?? heroDefault) : def.kind === "dog" ? new DogAvatar(def, a.faces?.[0]?.v ?? "neutralTalk") : new Avatar(def, a.faces?.[0]?.v ?? heroDefault, { bigEyes: simple });
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);
@@ -108,7 +112,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
       const period = 78 + Math.floor(hash01(ai * 17 + 3, seed) * 44), off = Math.floor(hash01(ai * 29 + 11, seed) * period);
       const blink = a.blink !== false && ((k + off) % period) < 3;
       av.setPose(pose);
-      av.setExpression(a.faces?.length ? evalStep(a.faces, k) : isHero ? "tiredFrown" : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
+      av.setExpression(a.faces?.length ? evalStep(a.faces, k) : isHero ? heroDefault : "neutralTalk", mouth || blink || a.look ? { mouth, blink, look: a.look } : undefined);
     });
     evalCamera(camera, spec.camera, local, seed);
     for (const c of crowds) c.update(local);

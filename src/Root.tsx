@@ -15,6 +15,7 @@ const SHEETS: [string, string, number, number, number][] = [
   ["FaceSheet", "sheet.faces", 1, 1280, 960],
   ["HeadSheet", "sheet.head", 1, 1400, 1400],
   ["ClipSheet", "sheet.clips", 40, 1280, 720],
+  ["HeroSheet", "sheet.hero", 1, 720, 1280],
 ];
 
 export const Root: React.FC = () => (

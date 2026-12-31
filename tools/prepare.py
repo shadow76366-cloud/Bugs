@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import urllib.request
+import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -285,6 +286,16 @@ def main() -> None:
     if music.exists():
         mix_cmd += ["--music", music]
     run(mix_cmd)
+    maxs = float(os.environ.get("MAX_SECONDS") or 0)   # partial render: keep only the first MAX_SECONDS of the mix
+    if maxs > 0:
+        import numpy as np
+        with wave.open(str(out_wav), "rb") as w:
+            sr, ch, sw, nf = w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()
+            raw = w.readframes(nf)
+        cut = min(nf, int(maxs * sr)) * ch * sw
+        with wave.open(str(out_wav), "wb") as w:
+            w.setnchannels(ch); w.setsampwidth(sw); w.setframerate(sr); w.writeframes(raw[:cut])
+        print(f"MAX_SECONDS={maxs:g}: audio trimmed to {cut / (sr * ch * sw):.2f} s", flush=True)
 
     say("6/6 parts plan")
     fin = json.loads((proj / "final.json").read_text(encoding="utf-8"))

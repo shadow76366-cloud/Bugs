@@ -180,6 +180,9 @@ export const buildTownSquare = (scene: THREE.Scene, p: TownSquareParams) => {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshStandardMaterial({ color: "#fff2c8", emissive: new THREE.Color("#ffd98a"), emissiveIntensity: 1.8, roughness: 0.3 }));
     bulb.position.set(x + Math.sin(yaw) * 0 + 0, 0.95 * 20.0, z + 0.95 * 2.2 * Math.cos(yaw)); // the lamp's lantern hangs from its arm
     scene.add(bulb);
+    const glow = new THREE.PointLight("#ffc878", 30 + 210 * Math.max(0, Math.min(1, p.lit ?? 0.15)), 50, 1.7); // warm lamp pool, stronger in the evening
+    glow.position.copy(bulb.position);
+    scene.add(glow);
   }
   for (const [x, z, yaw] of [[-9.5, -3.5, 0.25], [10.5, -4.5, -0.25]] as const) {
     const bench = kitModel("parkBench", { tint: "#d8a070" });

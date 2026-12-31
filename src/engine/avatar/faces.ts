@@ -6,10 +6,10 @@ export type Brows = "none" | "angry" | "worried" | "oneArch";
 export type Mouth = "smallD" | "bigD" | "frown" | "dash" | "smirk" | "grit" | "teethGrid" | "zigzag" | "smileU" | "wideU" | "o" | "scream" | "wavy";
 export type FaceSpec = { eyes: Eyes; brows?: Brows; mouth: Mouth; look?: [number, number]; cheeks?: boolean };
 /** per-frame changes laid over an expression: a talking mouth, a blink, where the eyes look */
-export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number] };
+export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number]; bigEyes?: boolean }; // bigEyes: simple hero, large clear black eyes
 const LOCKED_MOUTHS: Mouth[] = ["scream", "grit", "teethGrid", "zigzag"]; // too specific to be replaced by a talking mouth
 const BLINKABLE: Eyes[] = ["open", "halfLid", "tired", "hollow", "dots"];
-export const faceKey = (name: string, o?: FaceOpts) => name + (o?.mouth ?? "") + (o?.blink ? "b" : "") + (o?.look ? o.look.join(",") : "");
+export const faceKey = (name: string, o?: FaceOpts) => name + (o?.mouth ?? "") + (o?.blink ? "b" : "") + (o?.look ? o.look.join(",") : "") + (o?.bigEyes ? "B" : "");
 
 export const EXPRESSIONS: Record<string, FaceSpec> = {
   neutralTalk: { eyes: "open", mouth: "smallD" }, // E01
@@ -55,6 +55,12 @@ export const drawFace = (g: CanvasRenderingContext2D, S: number, base: FaceSpec,
     const side = i === 0 ? -1 : 1; // -1 = viewer's left eye
     switch (spec.eyes) {
       case "open":
+        if (opts.bigEyes) { // simple hero: big clear black eyes with a bright highlight
+          g.fillStyle = INK; g.beginPath(); g.ellipse(P(cx + lx * 0.6), P(ey + ly * 0.6), P(0.125), P(0.14), 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = "#fff"; g.beginPath(); g.arc(P(cx + lx * 0.6 - 0.036), P(ey + ly * 0.6 - 0.05), P(0.034), 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(P(cx + lx * 0.6 + 0.028), P(ey + ly * 0.6 + 0.04), P(0.016), 0, Math.PI * 2); g.fill();
+          g.fillStyle = INK; break;
+        }
         g.fillStyle = "#fff"; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.fill(); g.stroke();
         g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.046), 0, Math.PI * 2); g.fill();
         g.fillStyle = "#fff"; g.beginPath(); g.arc(P(cx + lx - 0.016), P(ey + ly - 0.018), P(0.015), 0, Math.PI * 2); g.fill(); g.fillStyle = INK; // highlight

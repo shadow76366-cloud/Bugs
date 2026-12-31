@@ -7,7 +7,8 @@ export type TorsoPrint =
   | { kind: "varsity"; color: string; strip: string; trim?: string } // open jacket over a tee: strip = tee colour
   | { kind: "stripes"; color: string; color2: string; bands?: number }
   | { kind: "plaid"; color: string; color2: string }
-  | { kind: "coat"; color: string; trim: string }; // buttoned, belted coat with a collar and pockets: trim = buttons, belt, seams
+  | { kind: "coat"; color: string; trim: string } // buttoned, belted coat with a collar and pockets: trim = buttons, belt, seams
+  | { kind: "hoodie"; color: string; stripe: string }; // plain hoodie with one stripe across the chest
 
 export type Outfit = {
   torso: TorsoPrint;
@@ -64,6 +65,17 @@ export const torsoFront = (p: TorsoPrint) =>
       }
       hem(g, S, trim, 0, 0.33); hem(g, S, trim, 0.64, 1);
     }
+    if (p.kind === "hoodie") {
+      const shade = "rgba(0,0,0,0.16)";
+      // one bold stripe across the chest
+      g.fillStyle = p.stripe; g.fillRect(0, 0.44 * S, S, 0.17 * S);
+      // hood: a V at the neck with two short drawstrings
+      g.strokeStyle = shade; g.lineWidth = 0.02 * S; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(0.24 * S, 0); g.quadraticCurveTo(0.42 * S, 0.2 * S, 0.5 * S, 0.34 * S); g.quadraticCurveTo(0.58 * S, 0.2 * S, 0.76 * S, 0); g.stroke();
+      g.fillStyle = shade; g.fillRect(0.38 * S, 0.3 * S, 0.025 * S, 0.2 * S); g.fillRect(0.595 * S, 0.3 * S, 0.025 * S, 0.2 * S);
+      // kangaroo pocket seam
+      g.strokeRect(0.24 * S, 0.7 * S, 0.52 * S, 0.22 * S);
+    }
     if (p.kind === "coat") {
       const dark = "rgba(0,0,0,0.28)", light = "rgba(255,255,255,0.16)";
       g.fillStyle = light; g.beginPath(); g.moveTo(0.5 * S, 0.3 * S); g.lineTo(0.2 * S, 0); g.lineTo(0.5 * S, 0); g.closePath(); g.fill();        // collar, two lapels
@@ -82,6 +94,7 @@ export const torsoSide = (p: TorsoPrint) =>
   tex("ts" + JSON.stringify(p), 256, 256, (g) => {
     body(g, 256, p);
     if (p.kind === "varsity") hem(g, 256, p.trim ?? "#f2efec");
+    if (p.kind === "hoodie") { g.fillStyle = p.stripe; g.fillRect(0, 0.44 * 256, 256, 0.17 * 256); }
     if (p.kind === "coat") { g.fillStyle = "rgba(0,0,0,0.28)"; g.fillRect(0, 0.6 * 256, 256, 0.085 * 256); }
   });
 

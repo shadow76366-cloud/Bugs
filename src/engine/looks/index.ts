@@ -11,6 +11,8 @@ export type LookPreset = {
     hemi: { sky: string; ground: string; intensity: number };
     /** direction the key light comes FROM */
     key: { color: string; intensity: number; from: [number, number, number]; shadow?: boolean };
+    /** optional rim light from behind the subject (direction it comes FROM), no shadow */
+    rim?: { color: string; intensity: number; from: [number, number, number] };
   };
   post: PostParams;
 };
@@ -56,6 +58,12 @@ export const applyLook = (scene: THREE.Scene, look: LookPreset, focus = new THRE
     key.shadow.radius = 4;
   }
   scene.add(key, key.target);
+  if (l.rim) {
+    const rim = new THREE.DirectionalLight(l.rim.color, l.rim.intensity);
+    rim.position.copy(focus).addScaledVector(new THREE.Vector3(...l.rim.from).normalize(), shadowExtent * 3);
+    rim.target.position.copy(focus);
+    scene.add(rim, rim.target);
+  }
   return key;
 };
 

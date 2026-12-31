@@ -1,7 +1,7 @@
 // Hair and hats: separate faceted low-poly meshes sitting on the head (head: radius 0.6, height 1.2, origin at the chin).
 import * as THREE from "three";
 
-export type HairStyle = "sidePart" | "bob" | "long" | "ponytail" | "tufts" | "bun" | "curly" | "spikyTop" | "bald" | "beanie" | "rainHat" | "topHat";
+export type HairStyle = "sidePart" | "bob" | "long" | "ponytail" | "tufts" | "bun" | "curly" | "spikyTop" | "bald" | "beanie" | "rainHat" | "topHat" | "messyWhite";
 
 const cap = (r: number, h: number, seg = 9) => {
   // faceted dome covering the top of the head
@@ -78,6 +78,24 @@ export const buildHair = (style: HairStyle, color: string, accent?: string) => {
       add(grp, new THREE.CylinderGeometry(0.5, 0.55, 1.05, 24), mat, [0, 1.46, 0], [0, 0, 0]);           // crown
       add(grp, new THREE.CylinderGeometry(0.56, 0.56, 0.16, 24), mat, [0, 1.05, 0], [0, 0, 0], [1.01, 1, 1.01]); // band
       add(grp, new THREE.CylinderGeometry(0.51, 0.51, 0.08, 24), mat, [0, 1.97, 0]);                     // top
+      break;
+    }
+    case "messyWhite": { // simple hero: short messy hair with a few dark red streaks (accent), no hat
+      mat.flatShading = true;
+      add(grp, cap(R, 0.42), mat, [0, 0.9, 0]);
+      add(grp, box, mat, [0, 0.6, -0.3], [0.2, 0, 0], [1.25, 0.7, 0.62]); // short back
+      for (const sx of [-1, 1]) add(grp, box, mat, [sx * 0.56, 0.86, -0.04], [0, 0, 0], [0.14, 0.34, 0.56]); // short sides (kept high, clear of the face)
+      // messy tufts: front fringe swept to one side and spikes on top
+      const tufts: [number, number, number, number, number, number, number][] = [
+        [-0.3, 1.08, 0.52, 1.9, 0, 0.5, 0.95], [0.02, 1.12, 0.58, 2.0, 0, 0.7, 1.0], [0.32, 1.06, 0.5, 1.8, 0, -0.5, 0.9],
+        [-0.18, 1.35, 0.12, 0, 0, 0.45, 1.05], [0.16, 1.38, -0.05, 0, 0, -0.4, 1.15], [-0.38, 1.28, -0.2, 0, 0, 0.65, 0.95],
+        [0.4, 1.26, -0.18, 0, 0, -0.6, 0.95], [0, 1.3, 0.32, 0.7, 0, 0, 1.0], [-0.05, 1.33, -0.42, -0.6, 0, 0, 1.0],
+      ];
+      for (const [x, y, z, rx, ry, rz, s] of tufts) add(grp, spike, mat, [x, y, z], [rx, ry, rz], [s, s, s]);
+      // a few dark red streaks (accent) lying over the top and fringe
+      const red = new THREE.MeshStandardMaterial({ color: accent ?? "#7a1220", roughness: 0.75, flatShading: true });
+      for (const [x, y, z, rx, ry, rz, s] of [[-0.24, 1.12, 0.5, 1.5, 0, 0.45, 0.85], [0.2, 1.16, 0.5, 1.45, 0, -0.45, 0.85], [0.02, 1.36, -0.1, -0.3, 0, 0.1, 0.9], [-0.3, 1.12, -0.25, -0.3, 0, 0.55, 0.85]] as const)
+        add(grp, spike, red, [x, y, z], [rx, ry, rz], [s, s, s]);
       break;
     }
     case "beanie": // H11
