@@ -9,6 +9,8 @@ name: Render video
 # Start it by hand: Actions tab -> "Render video" -> Run workflow -> type the project name -> Run workflow.
 # From a shell:      gh workflow run render.yml -f project=<name>
 #
+# Partial render: set max_seconds (for example 30) to render only the first N seconds.
+#
 # Join only (no new render): set reuse_run to the id of an earlier run of this workflow that has
 # the prepared files (prep) and all part-N artifacts. The join job then downloads those artifacts
 # from that run instead of running prepare and render again.
@@ -50,6 +52,11 @@ on:
         description: "Browser tabs per part (2 fits the 2-core runner)"
         required: false
         default: "2"
+        type: string
+      max_seconds:
+        description: "Optional: render only the first N seconds (leave empty for the full video)"
+        required: false
+        default: ""
         type: string
       reuse_run:
         description: "Join only: take prep and part artifacts from this earlier run id (leave empty for a full render)"
@@ -120,6 +127,7 @@ jobs:
           SENTENCE_SILENCE: ${{ inputs.sentence_silence }}
           PARTS: ${{ inputs.parts }}
           FRAMES_PER_PART: ${{ inputs.frames_per_part }}
+          MAX_SECONDS: ${{ inputs.max_seconds }}
         run: python tools/prepare.py "$PROJECT"
 
       - name: Upload prepared files
