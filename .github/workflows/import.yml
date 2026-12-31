@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       page:
-        description: "tmpfiles.org page URL that holds the git bundle"
+        description: "URL that holds the git bundle"
         required: true
 permissions:
   contents: write
@@ -23,6 +23,7 @@ jobs:
           set -x
           curl -fsSL -A "Mozilla/5.0" "$PAGE" -o /tmp/page.html || true
           wc -c /tmp/page.html || true
+          head -c 400 /tmp/page.html || true
           DIRECT=$(grep -o '/dl/[^"]*/td2\.bin' /tmp/page.html | head -1) || true
           echo "direct: $DIRECT"
           test -n "$DIRECT"
@@ -32,9 +33,10 @@ jobs:
           git fetch /tmp/repo.bin 'refs/heads/*:refs/remotes/import/*'
           git log --oneline -3 refs/remotes/import/main
           git push --force origin refs/remotes/import/main:refs/heads/main
-      - name: Show log in the run summary
+      - name: Publish debug log
         if: always()
         run: |
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          tail -n 40 /tmp/log.txt >> "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cp /tmp/log.txt debug-import.txt || true
+          git config user.name "debug" && git config user.email "debug@local"
+          git add debug-import.txt && git commit -m "debug log" || true
+          git push --force origin HEAD:refs/heads/import-debug || true
