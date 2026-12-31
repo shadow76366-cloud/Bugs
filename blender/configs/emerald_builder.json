@@ -1,0 +1,26 @@
+{
+  "name": "emerald_builder",
+  "display_name": "Emerald Builder (Preset Example)",
+  "description": "Alternate parametric preset demonstrating AI-driven character re-skinning without manual modeling.",
+  "colors": {
+    "skin": "#c88d65",
+    "jacket": "#248f5c",
+    "jacket_accent": "#f5f7fa",
+    "undershirt": "#1e2a2f",
+    "pants": "#3c4352",
+    "shoes": "#f2a93b",
+    "shoe_sole": "#1e222b",
+    "hair": "#1c1816",
+    "hair_highlight": "#362d28",
+    "backpack": "#3f4b66",
+    "backpack_strap": "#1e222b",
+    "eye_iris": "#3b2c20",
+    "mouth": "#3a2323",
+    "blush": "#c97a6b"
+  },
+  "hair_style": "swept",
+  "include_backpack": true,
+  "bevel_width": 0.055,
+  "bevel_segments": 2,
+  "fps": 30
+}

@@ -1,0 +1,13 @@
+{
+  "engine": "BLENDER_EEVEE",
+  "samples": 16,
+  "sheet_samples": 32,
+  "turnaround_4x_360x480_sec": 19.05,
+  "poses_4x_360x480_sec": 16.82,
+  "video_frames": 60,
+  "video_res": "360x640",
+  "video_render_sec": 166.99,
+  "sec_per_frame": 2.783,
+  "est_90s_2700f_minutes_single_vm": 125.2,
+  "mp4_bytes": 139589
+}
