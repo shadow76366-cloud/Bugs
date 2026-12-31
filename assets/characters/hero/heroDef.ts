@@ -1,6 +1,6 @@
 // Canonical palette & engine CharacterDef for the hero character.
 // Do NOT alter colors or proportions without explicit user approval.
-import type { CharacterDef } from "../../../src/schema/cast";
+import type { HumanDef } from "../../../src/schema/cast";
 
 export const HERO_COLORS = {
   // Skin & face
@@ -50,7 +50,7 @@ export const HERO_COLORS = {
 } as const;
 
 /** Engine-compatible CharacterDef matching the hero's base palette. */
-export const HERO_DEF: CharacterDef = {
+export const HERO_DEF: HumanDef = {
   skin: HERO_COLORS.skin,
   hair: { style: "bald", color: HERO_COLORS.hairWhite, accent: HERO_COLORS.hairRed },
   outfit: {

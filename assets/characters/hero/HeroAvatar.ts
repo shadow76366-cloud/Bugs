@@ -2,7 +2,7 @@
 // Uses the engine's EXACT skeleton hierarchy, bone pivots, headGeometry(), Pose format,
 // and expression system (src/engine/avatar & src/engine/anim/clips.ts). No GLB files.
 import * as THREE from "three";
-import type { CharacterDef } from "../../../src/schema/cast";
+import type { HumanDef } from "../../../src/schema/cast";
 import type { Pose } from "../../../src/engine/anim/clips";
 import { headGeometry } from "../../../src/engine/avatar/build";
 import { faceKey, type FaceOpts } from "../../../src/engine/avatar/faces";
@@ -28,7 +28,7 @@ const mat = (o: THREE.MeshStandardMaterialParameters) =>
 
 export class HeroAvatar {
   readonly root = new THREE.Group(); // place and yaw this (feet at y = 0, facing +Z)
-  readonly def: CharacterDef = HERO_DEF;
+  readonly def: HumanDef = HERO_DEF;
 
   private lean = new THREE.Group(); // torsoPitch + rootY
   private head = new THREE.Group();

@@ -1,3 +1,4 @@
+import { staticFile } from "remotion";
 import * as THREE from "three";
 import { makeRng, range, type Rng } from "./pocRng";
 
@@ -20,6 +21,28 @@ export function toTexture(canvas: HTMLCanvasElement, repeat: [number, number] = 
   t.minFilter = THREE.LinearMipmapLinearFilter;
   return t;
 }
+
+/** Lettering on canvas textures. This renderer has no system fonts, so canvas text uses the bundled Poppins face;
+ *  the first call starts loading it and repaints every waiting canvas when the font is ready. */
+let canvasFontState: "idle" | "loading" | "ready" = "idle";
+const canvasFontWaiters: (() => void)[] = [];
+export function redrawWhenCanvasFont(paint: () => void): void {
+  if (canvasFontState === "ready") { paint(); return; }
+  canvasFontWaiters.push(paint);
+  if (canvasFontState === "idle") {
+    canvasFontState = "loading";
+    const flush = () => { canvasFontState = "ready"; canvasFontWaiters.splice(0).forEach((w) => w()); };
+    try {
+      const face = new FontFace("StudioBold", `url(${staticFile("fonts/Poppins-Bold.ttf")})`, { weight: "700" });
+      face.load().then((f) => {
+        (document.fonts as unknown as { add: (f: FontFace) => void }).add(f);
+        flush();
+      }).catch(() => flush());
+    } catch { flush(); }
+  }
+}
+/** CSS font string for canvas lettering, e.g. canvasFont(92) -> "700 92px StudioBold, sans-serif". */
+export const canvasFont = (px: number) => `700 ${px}px StudioBold, sans-serif`;
 
 /** Tileable value-noise fBm in 0..1, row-major Float32Array of size*size. */
 export function fbmField(size: number, seed: number, baseCells = 4, octaves = 5, gain = 0.5): Float32Array {

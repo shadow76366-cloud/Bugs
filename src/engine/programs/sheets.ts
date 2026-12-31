@@ -7,15 +7,16 @@ import defaultCast from "../../../data/cast.json";
 import { castFile } from "../../schema/cast";
 import { clips, evalClip } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { DogAvatar } from "../avatar/dog";
 import { HeroAvatar } from "../../../assets/characters/hero";
 import { EXPRESSIONS } from "../avatar/faces";
 import { dayRig, programs, type Engine } from "../Engine";
 
-type AnyAvatar = Avatar | HeroAvatar;
+type AnyAvatar = Avatar | HeroAvatar | DogAvatar;
 const castOf = (props: Record<string, unknown>) => castFile.parse(props.cast ?? defaultCast);
 const mainIdOf = (cast: ReturnType<typeof castOf>) => (cast.hero ? "hero" : Object.keys(cast)[0]);
 const makeActor = (id: string, mainId: string, def: ReturnType<typeof castOf>[string], expression: string): AnyAvatar =>
-  id === "hero" || id === mainId ? new HeroAvatar(expression) : new Avatar(def, expression);
+  id === "hero" || id === mainId ? new HeroAvatar(expression) : def.kind === "dog" ? new DogAvatar(def, expression) : new Avatar(def, expression);
 /** lay items out in rows facing the camera and frame them all */
 const grid = (e: Engine, n: number, perRow: number, dx: number, dz: number, place: (i: number, x: number, z: number) => void) => {
   const rows = Math.ceil(n / perRow);

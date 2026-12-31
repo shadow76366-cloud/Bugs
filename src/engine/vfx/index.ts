@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { Registry } from "../core/registry";
 import { hash01, rng } from "../core/rng";
-import { softDiscTexture } from "../tex/textures";
+import { softDiscTexture, redrawWhenCanvasFont, canvasFont } from "../tex/textures";
+import { buildLawSign } from "../sets/lawSign";
 
 export type Vfx = { object: THREE.Object3D; update: (f: number, camera: THREE.PerspectiveCamera) => void };
 export type VfxBuilder = (params: Record<string, any>, seed: number) => Vfx;
@@ -437,4 +438,169 @@ vfx.add("props", (p) => {
     g.add(m);
   }
   return { object: g, update: () => {} };
+});
+
+// ---------------------------------------------------------------- tvwall (the mayor's secret files on a wall of TVs)
+// A dark metal wall with a grid of glowing screens. Each screen cycles through the secret files: the rejection
+// letter, the crying mayor, the angry poem, a top-secret folder and a live static burst. `mode: "flicker"` starts
+// dark and bursts into static; `files` shows the cycle; `one` keeps every screen on `screen` (0 rejection, 1 tears,
+// 2 poem, 3 folder, 4 static).
+const tvTextures = (): THREE.Texture[] => {
+  const mk = (draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 192;
+    const g = c.getContext("2d")!;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1;
+    t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+    redrawWhenCanvasFont(() => { g.clearRect(0, 0, 256, 192); draw(g, 256, 192); t.needsUpdate = true; });
+    return t;
+  };
+  const rejection = mk((g, w, h) => {
+    g.fillStyle = "#fdf8ea"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#2a2a3a"; g.font = canvasFont(22); g.fillText("CONFIDENTIAL FILE", 14, 32);
+    g.fillRect(18, 40, w - 36, 3);
+    g.fillStyle = "#333"; g.font = canvasFont(19); g.fillText("DATE 3 OF 3", 14, 76); g.fillText("APPLICANT: MAYOR", 14, 100);
+    g.strokeStyle = "#d42020"; g.lineWidth = 9; g.strokeRect(16, 112, 224, 62);
+    g.save(); g.translate(128, 143); g.rotate(-0.09); g.fillStyle = "#d42020"; g.font = canvasFont(40); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("REJECTED", 0, 0); g.restore();
+  });
+  const tears = mk((g, w, h) => {
+    g.fillStyle = "#274a8a"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1c1a20"; g.fillRect(76, 26, 104, 16); g.fillRect(94, 0, 68, 30);                       // top hat
+    g.fillStyle = "#f5cdb0"; g.beginPath(); g.roundRect(84, 44, 88, 90, 18); g.fill();                       // face
+    g.fillStyle = "#2a1c18"; g.beginPath(); g.arc(108, 74, 8, 0, Math.PI * 2); g.arc(148, 74, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#3a2418"; g.beginPath(); g.ellipse(128, 100, 22, 6, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#7fd8ff"; g.beginPath(); g.ellipse(104, 108, 9, 24, 0.2, 0, Math.PI * 2); g.ellipse(152, 108, 9, 24, -0.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#5a2aa0"; g.beginPath(); g.roundRect(58, 128, 140, 64, 20); g.fill();
+    g.fillStyle = "#fff"; g.font = canvasFont(26); g.textAlign = "center"; g.fillText("HE CRIED", 128, 170);
+  });
+  const poem = mk((g, w, h) => {
+    g.fillStyle = "#fff2cc"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#c8901c"; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = "#b01c1c"; g.font = canvasFont(32); g.textAlign = "center"; g.fillText("ANGRY POEM", 128, 46);
+    g.fillStyle = "#7a1f1f"; g.font = canvasFont(23); g.textAlign = "left";
+    ["ROSES ARE RED,", "YOU SAID NO.", "NOW THE TOWN", "IS AT MY SHOW!"].forEach((l, i) => g.fillText(l, 22, 88 + i * 27));
+  });
+  const folder = mk((g, w, h) => {
+    g.fillStyle = "#1a1e2a"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e0b45a"; g.beginPath(); g.roundRect(44, 48, 168, 108, 10); g.fill();
+    g.fillStyle = "#f2cc7a"; g.beginPath(); g.roundRect(40, 70, 176, 86, 10); g.fill(); g.fillRect(58, 42, 70, 28);
+    g.fillStyle = "#b01c1c"; g.font = canvasFont(34); g.textAlign = "center"; g.fillText("TOP SECRET", 128, 124);
+    g.fillStyle = "#fff"; g.font = canvasFont(19); g.fillText("SECRET FILES", 128, 180);
+  });
+  const staticTex = mk((g, w, h) => {
+    const r = rng(4242);
+    for (let y = 0; y < h; y += 6) for (let x = 0; x < w; x += 6) {
+      const v = Math.floor(r() * 255); g.fillStyle = `rgb(${v},${v},${Math.floor(r() * 255)})`; g.fillRect(x, y, 6, 6);
+    }
+    g.fillStyle = "rgba(0,0,0,0.55)"; g.fillRect(0, h - 34, w, 34);
+    g.fillStyle = "#fff"; g.font = canvasFont(24); g.textAlign = "center"; g.fillText("LIVE", 128, h - 8);
+  });
+  return [rejection, tears, poem, folder, staticTex];
+};
+let TVTEX: THREE.Texture[] | null = null;
+vfx.add("tvwall", (p) => {
+  const T = (TVTEX ??= tvTextures());
+  const pos: [number, number, number] = p.pos ?? [0, 7, -9], size: [number, number] = p.size ?? [14, 8];
+  const cols = p.cols ?? 3, rows = p.rows ?? 2, mode: string = p.mode ?? "files", start: number = p.start ?? -1000;
+  const yaw = THREE.MathUtils.degToRad(p.yaw ?? 0), gap = 0.24, g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(size[0] + 0.8, size[1] + 0.8, 0.5), new THREE.MeshStandardMaterial({ color: "#1a1c24", roughness: 0.5, metalness: 0.4 }));
+  frame.position.z = -0.32; frame.castShadow = true; g.add(frame);
+  const sw = (size[0] - gap * (cols + 1)) / cols, sh = (size[1] - gap * (rows + 1)) / rows;
+  const screens: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const mat = new THREE.MeshBasicMaterial({ map: T[4], toneMapped: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), mat);
+    m.position.set(-size[0] / 2 + gap + sw / 2 + c * (sw + gap), size[1] / 2 - gap - sh / 2 - r * (sh + gap), 0);
+    g.add(m); screens.push(m);
+  }
+  g.position.set(...pos); g.rotation.y = yaw;
+  const cycle = p.screens ? (p.screens as number[]) : [0, 1, 2, 3];
+  return {
+    object: g,
+    update: (f) => {
+      const k = Math.floor(f), on = f >= start;
+      g.visible = true;
+      screens.forEach((m, i) => {
+        if (!on) { m.visible = false; return; }
+        m.visible = true;
+        const t = k - start;
+        if (mode === "flicker") {
+          // dark, then bursts of static that grow longer and brighter
+          const burst = t < 4 ? t >= 2 : (Math.floor((t + i * 3) / 5 + i) % 2 === 0) || t > 16;
+          m.material.map = burst ? T[4] : T[3];
+          m.material.color.setScalar(burst ? 0.85 + 0.25 * hash01(k * 7 + i, 3) : 0.16);
+        } else if (mode === "one") {
+          m.material.map = T[Math.floor(p.screen ?? 0) % T.length];
+          m.material.color.setScalar(0.92 + 0.08 * Math.sin(k * 1.7 + i));
+        } else {
+          const slot = Math.floor(t / 9 + hash01(i * 5, 11) * 2) % cycle.length;
+          let idx = cycle[slot];
+          if (t < 3) idx = 4;                                  // a static flash at the start
+          m.material.map = T[idx];
+          const flick = 0.92 + 0.14 * hash01(i * 13 + Math.floor(k / 2), 5);
+          m.material.color.setScalar(0.88 * flick);
+        }
+        m.material.needsUpdate = true;
+      });
+    },
+  };
+});
+
+// ---------------------------------------------------------------- signCrash (the law sign topples and hits the ground)
+// Params: pos [x, z], yaw (deg), scale, start (frame it starts to fall), hit (frame it lands, default start + 24),
+// dir: "left" | "right" | "front" | "back" (which way it falls), dust: 1 = big dust cloud.
+vfx.add("signCrash", (p, seed) => {
+  const pos: [number, number] = p.pos ?? [-4.2, -8.6], yaw = THREE.MathUtils.degToRad(p.yaw ?? 0), scale = p.scale ?? 1.15;
+  const start: number = p.start ?? 0, hit: number = p.hit ?? start + 24, dir: string = p.dir ?? "left";
+  const holder = new THREE.Group(); holder.position.set(pos[0], 0, pos[1]); holder.rotation.y = yaw;
+  const tilt = new THREE.Group(); tilt.scale.setScalar(scale);
+  const sign = buildLawSign();
+  tilt.add(sign); holder.add(tilt);
+  // debris bits that scatter at the impact
+  const debris: THREE.Mesh[] = [];
+  const cols = ["#1f6f54", "#f2c94c", "#5a3a22", "#d9a520", "#f2c94c"];
+  for (let i = 0; i < 9; i++) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.5 + (i % 3) * 0.25, 0.22, 0.5 + (i % 2) * 0.3), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.7 }));
+    d.castShadow = true; d.visible = false; holder.add(d); debris.push(d);
+  }
+  // dust puffs
+  const dustTex = disc(), dust: THREE.Sprite[] = [];
+  for (let i = 0; i < 10; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: p.dust === 0 ? "#8a8478" : "#cdbb9c", transparent: true, depthWrite: false, opacity: 0 }));
+    holder.add(s); dust.push(s);
+  }
+  return {
+    object: holder,
+    update: (f, cam) => {
+      const u = Math.min(1, Math.max(0, (f - start) / Math.max(1, hit - start)));
+      const fall = u * u;                                       // ease-in: slow lean, fast slam
+      const bounce = f > hit ? Math.max(0, 1 - (f - hit) / 8) * 0.09 * Math.sin((f - hit) * 0.9) : 0;
+      const a = fall * 1.42 + bounce;
+      tilt.rotation.set(0, 0, 0);
+      if (dir === "left") tilt.rotation.z = a;
+      else if (dir === "right") tilt.rotation.z = -a;
+      else if (dir === "front") tilt.rotation.x = a;
+      else tilt.rotation.x = -a;
+      const after = f - hit;
+      debris.forEach((d, i) => {
+        if (after < 0) { d.visible = false; return; }
+        d.visible = true;
+        const ang = (i / 9) * Math.PI * 2 + 0.4, v = 0.35 + (i % 4) * 0.12, t = Math.min(after, 40);
+        d.position.set(Math.cos(ang) * v * t * (dir === "front" || dir === "back" ? 0.4 : 1), Math.max(0.16, 1.6 + 0.5 * t - 0.045 * t * t), Math.sin(ang) * v * t);
+        d.rotation.set(t * 0.2 + i, t * 0.13, t * 0.17);
+        if (t >= 40) d.position.y = 0.16;
+      });
+      dust.forEach((s, i) => {
+        const t = after / 26;
+        const on = after >= 0 && t <= 1.4;
+        s.visible = on;
+        if (!on) return;
+        const ang = (i / 10) * Math.PI * 2, r = 2.0 + 6.5 * Math.min(1.4, t);
+        const spread = (dir === "front" || dir === "back" ? 0.5 : 1.0) * (p.dust ?? 1);
+        s.position.set(Math.cos(ang) * r * spread + (dir === "left" ? -3.5 : dir === "right" ? 3.5 : 0), 1.2 + 3.2 * Math.min(1.4, t), Math.sin(ang) * r * spread * 0.7);
+        s.scale.setScalar(3.4 + 6.5 * Math.min(1.4, t));
+        s.material.opacity = 0.42 * (p.dust ?? 1) * Math.max(0, 1 - t / 1.4);
+      });
+      void cam; void seed;
+    },
+  };
 });

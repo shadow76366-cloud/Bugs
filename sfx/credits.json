@@ -270,5 +270,27 @@
   "seconds": 0.77,
   "what": "transition sound",
   "where": "transitions and cuts to a new place or time"
+ },
+ "dog_bark": {
+  "title": "Single Dog Bark",
+  "creator": "kwahmah_02",
+  "licence": "CC0 1.0 (public domain)",
+  "page": "https://freesound.org/people/kwahmah_02/sounds/277058",
+  "source": "freesound",
+  "query": "dog bark",
+  "kind": "oneshot",
+  "seconds": 0.39,
+  "check": "event stands 102 dB above the quiet parts, at 0.01 s"
+ },
+ "dog_bark2": {
+  "title": "Small dog bark",
+  "creator": "giddster",
+  "licence": "CC0 1.0 (public domain)",
+  "page": "https://freesound.org/people/giddster/sounds/484297",
+  "source": "freesound",
+  "query": "small dog barking",
+  "kind": "oneshot",
+  "seconds": 1.41,
+  "check": "event stands 87 dB above the quiet parts, at 0.59 s"
  }
 }

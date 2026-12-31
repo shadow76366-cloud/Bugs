@@ -6,6 +6,7 @@ import { castFile } from "../../schema/cast";
 import { shotsFile, type ShotSpec } from "../../schema/shots";
 import { evalClip, clips, type Pose } from "../anim/clips";
 import { Avatar } from "../avatar/build";
+import { DogAvatar } from "../avatar/dog";
 import { HeroAvatar } from "../../../assets/characters/hero";
 import { EXPRESSIONS } from "../avatar/faces";
 import { cameraSpeed, evalCamera } from "../camera/eval";
@@ -18,7 +19,7 @@ import { vfx } from "../vfx";
 import { hash01 } from "../core/rng";
 import type { Mouth } from "../avatar/faces";
 
-const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5 }; // studs covered by one loop of the clip
+const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5, runAngry: 6.2, dogCreep: 2.4 }; // studs covered by one loop of the clip
 const TALK: Mouth[] = ["bigD", "smallD", "o", "smallD"];                 // mouth shapes cycled while a word is spoken, 3 frames each
 
 const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
@@ -40,7 +41,7 @@ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST
     for (const c of a.clips ?? []) clips.get(c.clip); // fail early on unknown clips
     for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
     const isHero = a.character === "hero" || a.character === mainId;
-    const av = isHero ? new HeroAvatar(a.faces?.[0]?.v ?? "tiredFrown") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+    const av = isHero ? new HeroAvatar(a.faces?.[0]?.v ?? "tiredFrown") : def.kind === "dog" ? new DogAvatar(def, a.faces?.[0]?.v ?? "neutralTalk") : new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
     av.root.position.set(a.pos[0], 0, a.pos[1]);
     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
     scene.add(av.root);

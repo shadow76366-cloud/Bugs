@@ -57,6 +57,62 @@ clips.add("runLeaning", {
     "R.hipPitch": [{ f: 0, v: -55 }, { f: 7, v: 55, ease: "sine" }, { f: 14, v: -55, ease: "sine" }],
   },
 });
+// angry run: leaning run with pumping arms forward (the chase)
+clips.add("runAngry", {
+  loop: true, period: 12,
+  tracks: {
+    torsoPitch: [{ f: 0, v: 26 }], headPitch: [{ f: 0, v: -20 }],
+    "L.shoulderPitch": [{ f: 0, v: 60 }, { f: 6, v: -35, ease: "sine" }, { f: 12, v: 60, ease: "sine" }],
+    "R.shoulderPitch": [{ f: 0, v: -35 }, { f: 6, v: 60, ease: "sine" }, { f: 12, v: -35, ease: "sine" }],
+    ...both("shoulderRoll", [{ f: 0, v: 18 }]),
+    "L.hipPitch": [{ f: 0, v: 58 }, { f: 6, v: -58, ease: "sine" }, { f: 12, v: 58, ease: "sine" }],
+    "R.hipPitch": [{ f: 0, v: -58 }, { f: 6, v: 58, ease: "sine" }, { f: 12, v: -58, ease: "sine" }],
+  },
+});
+// begging: both arms out and up, head tilted, little bounce
+clips.add("beg", {
+  loop: true, period: 24,
+  tracks: {
+    ...both("shoulderPitch", [{ f: 0, v: 96 }, { f: 12, v: 112, ease: "sine" }, { f: 24, v: 96, ease: "sine" }]),
+    ...both("shoulderRoll", [{ f: 0, v: 8 }]),
+    torsoPitch: [{ f: 0, v: 8 }], headPitch: [{ f: 0, v: -10 }],
+    rootY: [{ f: 0, v: 0 }, { f: 6, v: 0.12, ease: "sine" }, { f: 12, v: 0, ease: "sine" }, { f: 18, v: 0.12, ease: "sine" }, { f: 24, v: 0, ease: "sine" }],
+  },
+});
+// laugh: shoulders and torso shake
+clips.add("laughShake", {
+  loop: true, period: 8,
+  tracks: { torsoPitch: [{ f: 0, v: -6 }, { f: 4, v: 6, ease: "sine" }, { f: 8, v: -6, ease: "sine" }], headPitch: [{ f: 0, v: -8 }, { f: 4, v: -14, ease: "sine" }, { f: 8, v: -8, ease: "sine" }] },
+});
+// ---- dog clips (DogAvatar reads jaw, tail, tailLift and the leg pivots)
+clips.add("bark", {
+  tracks: {
+    jaw: [{ f: 0, v: 0 }, { f: 2, v: 34, ease: "snap" }, { f: 5, v: 4 }, { f: 8, v: 34, ease: "snap" }, { f: 12, v: 0 }],
+    headPitch: [{ f: 0, v: 6 }, { f: 2, v: -14, ease: "snap" }, { f: 12, v: 6 }],
+    rootY: [{ f: 0, v: 0 }, { f: 2, v: 0.16, ease: "snap" }, { f: 6, v: 0 }, { f: 8, v: 0.14, ease: "snap" }, { f: 12, v: 0 }],
+  },
+});
+clips.add("dogWag", {
+  loop: true, period: 10,
+  tracks: { tail: [{ f: 0, v: -26 }, { f: 5, v: 26, ease: "sine" }, { f: 10, v: -26, ease: "sine" }], tailLift: [{ f: 0, v: 14 }] },
+});
+clips.add("dogSit", {
+  tracks: {
+    rootY: [{ f: 0, v: -0.5 }], torsoPitch: [{ f: 0, v: -24 }], headPitch: [{ f: 0, v: 12 }],
+    "L.hipPitch": [{ f: 0, v: 64 }], "R.hipPitch": [{ f: 0, v: 64 }], tail: [{ f: 0, v: 20 }], tailLift: [{ f: 0, v: 20 }],
+  },
+});
+clips.add("dogCreep", {
+  loop: true, period: 36,
+  tracks: {
+    torsoPitch: [{ f: 0, v: 6 }], rootY: [{ f: 0, v: -0.24 }], headPitch: [{ f: 0, v: -10 }],
+    "L.hipPitch": [{ f: 0, v: 14 }, { f: 18, v: -14, ease: "sine" }, { f: 36, v: 14, ease: "sine" }],
+    "R.hipPitch": [{ f: 0, v: -14 }, { f: 18, v: 14, ease: "sine" }, { f: 36, v: -14, ease: "sine" }],
+    tail: [{ f: 0, v: -10 }], tailLift: [{ f: 0, v: -14 }],
+  },
+});
+clips.add("sit", { tracks: { rootY: [{ f: 0, v: -1.02 }], "L.hipPitch": [{ f: 0, v: 86 }], "R.hipPitch": [{ f: 0, v: 86 }], torsoPitch: [{ f: 0, v: -4 }] } });
+clips.add("dogCower", { tracks: { torsoPitch: [{ f: 0, v: 18 }], rootY: [{ f: 0, v: -0.34 }], headPitch: [{ f: 0, v: 16 }], tail: [{ f: 0, v: 0 }], tailLift: [{ f: 0, v: -24 }] } });
 
 /** pose of a clip at local frame f (frames since the clip started). Pure and seekable. */
 export const evalClip = (id: string, f: number): Pose => {

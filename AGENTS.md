@@ -333,3 +333,35 @@ slow; a local frame-rate test is not evidence of CI speed.
 - The generated voice is a stand-in narrator (Piper, male US voices by default), not a child voice. The measured
   target narrator is a teenage boy at about 174 Hz and 188 words per minute; `voice_check.py` reports pace.
 - The score is evidence, not proof of likeness: 70 % measured statistics + 30 % visual review.
+
+## 8. Project status: `three-dates` ("Three Dates Or Else")
+
+### Done
+- **Hero = Noah**: the approved `HeroAvatar` (white hair, dark red streaks, wide white hat) is used unchanged.
+- **Story-kit conversion** (`scripts/kit_convert.py`, run once against the `story-kit` branch checkout):
+  `assets/kit/cast.kit.json` (13 characters: emma=lily, liam=ben, mayor, 10 crowd extras; colours and styles copied
+  from the kit), `assets/kit/models/{wallClock,bookshelf,streetLamp,parkBench}.json` (Y-up), licence notes in
+  `assets/kit/`. Only what this video needs was converted.
+- **Engine additions** (all optional, existing videos are unchanged):
+  - `DogAvatar` (`src/engine/avatar/dog.ts`, `dogDef { kind: "dog" }` in `src/schema/cast.ts`), `topHat` hair style.
+  - Clips: `runAngry`, `beg`, `laughShake`, `bark`, `dogWag`, `dogSit`, `dogCreep`, `dogCower`, `sit`; crowd mood `angry`.
+  - Sets: `townSquare` (code-built square, clock tower reused from Nora, law sign), `park` (night/morning bench, lamps,
+    trees, path, houses), `mayorsOffice` (desk, chair, night window, portrait, plaque, bookshelf, wall clock, banker lamp).
+  - VFX: `tvwall` (secret files: rejection letter, crying mayor, angry poem, folder, static), `signCrash` (law sign topples).
+  - Canvas lettering uses the bundled Poppins font through `redrawWhenCanvasFont` (`src/engine/tex/textures.ts`);
+    headless Chrome here has no system fonts, so `fillText` with `sans-serif` draws nothing.
+- **Project** `projects/three-dates/`: `script.txt` (the user's words, unchanged), `voices.json` (Piper: Noah=ryan-high,
+  Emma=amy-medium, Liam=joe-medium, mayor=norman-medium; "Woof!" is silent and a bark sound plays), `music.json`
+  (story-kit town music, downloaded at prepare), `sfx.json` (missing sfx are rebuilt at prepare: kit clips from the
+  story-kit branch, dog barks from Openverse CC0 via `scripts/sfx_fetch.py`), `make_story.py` -> `story.json`
+  (52 shots, 22-31 cues per part, mean shot 1.8 s, end hold 32 frames), `cast.json` (hero, emma, liam, mayor, dog,
+  10 story-kit crowd characters), `beats.md`.
+- **Checks**: `npx tsc --noEmit` passes; `tools/prepare.py three-dates` runs end to end (281 captions, 116 sounds,
+  2817 frames, 93.9 s, RESULT: no problems found); storyboard frames from all 52 shots rendered locally and reviewed.
+- **Notes**: bench, lamps, TV wall and signs were tuned from the frames (bench rebuilt in code because the kit
+  bench model converts to a solid block; night TV shots use a lower bloom so the screens stay readable).
+
+### Left
+- Full render on GitHub Actions (`render.yml`, project `three-dates`) and a look at the joined video by the user.
+- Things only a viewing can judge: voice volume of the four Piper voices against the music, the bark timing in
+  shot 17, and the "CRACK" impact (sign falls over two shots: 43 starts the fall, 44 lands it).

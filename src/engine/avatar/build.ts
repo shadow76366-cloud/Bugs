@@ -3,7 +3,7 @@
 //   legs 1x2x1 (y 0..2), torso 2x2x1 (y 2..4), arms 1x2x1 hanging from the torso top corners,
 //   head = rounded cylinder r 0.6, 1.2 tall, sitting on the torso with no neck. Box edges are hard (no bevel).
 import * as THREE from "three";
-import type { CharacterDef } from "../../schema/cast";
+import type { HumanDef } from "../../schema/cast";
 import type { Pose } from "../anim/clips";
 import { faceKey, type FaceOpts } from "./faces";
 import { buildHair } from "./hair";
@@ -36,7 +36,7 @@ export class Avatar {
   private headMat: THREE.MeshStandardMaterial;
   private expression = "";
 
-  constructor(readonly def: CharacterDef, expression = "neutralTalk") {
+  constructor(readonly def: HumanDef, expression = "neutralTalk") {
     const { skin, outfit } = def;
     this.root.add(this.lean);
     const shadow = (m: THREE.Mesh) => { m.castShadow = true; m.receiveShadow = true; return m; };

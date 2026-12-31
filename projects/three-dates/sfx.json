@@ -1,0 +1,50 @@
+{
+ "kit": [
+  "bird_0",
+  "bird_1",
+  "bodyfall_0",
+  "door_close_0",
+  "hit_soft_0",
+  "metal_0",
+  "metal_1",
+  "punch_light_0",
+  "step_concrete_0",
+  "step_concrete_1",
+  "step_concrete_2",
+  "step_grass_0",
+  "step_grass_1",
+  "step_grass_2",
+  "step_grass_3",
+  "ui_confirm_0",
+  "ui_error_0",
+  "ui_glitch_0",
+  "ui_glitch_1",
+  "ui_glitch_2",
+  "ui_glitch_3",
+  "ui_maximize_0",
+  "ui_pop_0",
+  "ui_pop_1",
+  "ui_toggle_0",
+  "whoosh_1",
+  "wood_knock_0",
+  "wood_knock_1"
+ ],
+ "fetch": [
+  {
+   "name": "dog_bark",
+   "query": "dog bark",
+   "kind": "oneshot",
+   "min": 0.1,
+   "max": 2.5,
+   "keep": 0.6
+  },
+  {
+   "name": "dog_bark2",
+   "query": "small dog barking",
+   "kind": "oneshot",
+   "min": 0.3,
+   "max": 5.0,
+   "keep": 1.5
+  }
+ ]
+}

@@ -1,0 +1,301 @@
+{
+ "hero": {
+  "skin": "#d29666",
+  "hair": {
+   "style": "bald",
+   "color": "#f2f2f6",
+   "accent": "#63101d"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#f0f3f7"
+   },
+   "sleeves": {
+    "color": "#f0f3f7",
+    "length": 0.87
+   },
+   "legs": {
+    "color": "#232836",
+    "shoes": "#f2f4f8"
+   }
+  }
+ },
+ "emma": {
+  "skin": "#f5cdb0",
+  "hair": {
+   "style": "long",
+   "color": "#f2d98a"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "varsity",
+    "color": "#84b4cc",
+    "strip": "#f7fbff",
+    "trim": "#ffffff"
+   },
+   "sleeves": {
+    "color": "#f2f5f8",
+    "length": 1
+   },
+   "legs": {
+    "color": "#f2e8ea",
+    "shoes": "#ffffff"
+   }
+  }
+ },
+ "liam": {
+  "skin": "#e0ac86",
+  "hair": {
+   "style": "curly",
+   "color": "#5a3a24"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#fc9c0c"
+   },
+   "sleeves": {
+    "color": "#fc9c0c"
+   },
+   "legs": {
+    "color": "#6c6c78",
+    "shoes": "#2a2a30"
+   }
+  }
+ },
+ "mayor": {
+  "skin": "#f5cdb0",
+  "hair": {
+   "style": "topHat",
+   "color": "#1c1a20"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "coat",
+    "color": "#54249c",
+    "trim": "#e8c15a"
+   },
+   "sleeves": {
+    "color": "#3c246c",
+    "cuff": "#e8c15a"
+   },
+   "legs": {
+    "color": "#3c246c",
+    "shoes": "#141826"
+   }
+  }
+ },
+ "dog": {
+  "kind": "dog",
+  "color": "#c98a4a",
+  "accent": "#7a4a24"
+ },
+ "crowd_jax": {
+  "skin": "#f5cdb0",
+  "hair": {
+   "style": "sidePart",
+   "color": "#f0d070"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#0c84fc"
+   },
+   "sleeves": {
+    "color": "#0c84fc"
+   },
+   "legs": {
+    "color": "#242424",
+    "shoes": "#101014"
+   }
+  }
+ },
+ "crowd_dex": {
+  "skin": "#e0ac86",
+  "hair": {
+   "style": "long",
+   "color": "#22b6e6"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plaid",
+    "color": "#6c0c0c",
+    "color2": "#161616"
+   },
+   "sleeves": {
+    "color": "#7a1212"
+   },
+   "legs": {
+    "color": "#3a3a42",
+    "shoes": "#f2f2f2"
+   }
+  }
+ },
+ "crowd_mia": {
+  "skin": "#c68a5e",
+  "hair": {
+   "style": "bob",
+   "color": "#2a1c18"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "stripes",
+    "color": "#fccc0c",
+    "color2": "#f2a41c",
+    "bands": 6
+   },
+   "sleeves": {
+    "color": "#fccc0c"
+   },
+   "legs": {
+    "color": "#6c9ccc",
+    "shoes": "#f4f4f4"
+   }
+  }
+ },
+ "crowd_kai": {
+  "skin": "#8d5a3b",
+  "hair": {
+   "style": "curly",
+   "color": "#17120f"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#cc9c0c"
+   },
+   "sleeves": {
+    "color": "#cc9c0c"
+   },
+   "legs": {
+    "color": "#243c54",
+    "shoes": "#2a2a30"
+   }
+  }
+ },
+ "crowd_zoe": {
+  "skin": "#f5cdb0",
+  "hair": {
+   "style": "ponytail",
+   "color": "#f090b4"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#e4849c"
+   },
+   "sleeves": {
+    "color": "#e4849c"
+   },
+   "legs": {
+    "color": "#ccb4e4",
+    "shoes": "#f4f0f4"
+   }
+  }
+ },
+ "crowd_tess": {
+  "skin": "#f5cdb0",
+  "hair": {
+   "style": "bob",
+   "color": "#a02a34"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "stripes",
+    "color": "#2a2a30",
+    "color2": "#546c3c",
+    "bands": 6
+   },
+   "sleeves": {
+    "color": "#546c3c"
+   },
+   "legs": {
+    "color": "#e0c4a8",
+    "shoes": "#3a3a3a"
+   }
+  }
+ },
+ "crowd_theo": {
+  "skin": "#8d5a3b",
+  "hair": {
+   "style": "sidePart",
+   "color": "#17120f"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#3cb44c"
+   },
+   "sleeves": {
+    "color": "#3cb44c"
+   },
+   "legs": {
+    "color": "#3c5c84",
+    "shoes": "#e8e8e8"
+   }
+  }
+ },
+ "crowd_holly": {
+  "skin": "#edbe98",
+  "hair": {
+   "style": "beanie",
+   "color": "#1f8a44"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "stripes",
+    "color": "#1f8a44",
+    "color2": "#c4201c",
+    "bands": 6
+   },
+   "sleeves": {
+    "color": "#1f8a44"
+   },
+   "legs": {
+    "color": "#243c24",
+    "shoes": "#3a2a1a"
+   }
+  }
+ },
+ "crowd_milo": {
+  "skin": "#8d5a3b",
+  "hair": {
+   "style": "curly",
+   "color": "#1c1612"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#8424cc"
+   },
+   "sleeves": {
+    "color": "#8424cc"
+   },
+   "legs": {
+    "color": "#8a6a4a",
+    "shoes": "#2a2a30"
+   }
+  }
+ },
+ "crowd_rosa": {
+  "skin": "#c68a5e",
+  "hair": {
+   "style": "long",
+   "color": "#1a1412"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#cccccc"
+   },
+   "sleeves": {
+    "color": "#cccccc"
+   },
+   "legs": {
+    "color": "#1a1a20",
+    "shoes": "#f2f2f2"
+   }
+  }
+ }
+}
