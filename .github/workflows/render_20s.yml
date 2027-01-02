@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -28,6 +28,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq blender ffmpeg xvfb python3-pil
+          blender --version
           python3 -m pip install --upgrade pip
           python3 -m pip install piper-tts pillow
 
