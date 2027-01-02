@@ -248,13 +248,54 @@ def build_town_hall(col, pos=(0, 34, 0)):
     add_box(col, "hall_tower_trim", (x, y - 1.5, z + 32), (10.8, 10.8, 1.2), cream)
     add_box(col, "hall_tower_roof", (x, y - 1.5, z + 33.2), (8.2, 8.2, 4.2), roof)
     add_cyl(col, "hall_spire", (x, y - 1.5, z + 37.4), 0.35, 3.8, gold, 8)
-    # Clock face
-    add_cyl(col, "hall_clock_rim", (x, y - 6.35, z + 25.0), 3.1, 0.45, gold, 24)
+    # Clock face (centered accurately at z + 23.2 so it fits cleanly inside 9:16 frame)
+    cz = z + 23.2
+    dark = get_mat("clock_hand", "#1f242c", 0.4)
+    add_cyl(col, "hall_clock_rim", (x, y - 6.35, cz), 2.85, 0.45, gold, 28)
+    bpy.data.objects["hall_clock_rim"].location = (x, y - 6.35, cz)
     bpy.data.objects["hall_clock_rim"].rotation_euler = (math.pi / 2, 0, 0)
-    add_cyl(col, "hall_clock_face", (x, y - 6.55, z + 25.0), 2.65, 0.25, get_mat("clock_white", "#fffdf7", 0.3), 24)
+    add_cyl(col, "hall_clock_face", (x, y - 6.55, cz), 2.4, 0.25, get_mat("clock_white", "#fffdf7", 0.3), 28)
+    bpy.data.objects["hall_clock_face"].location = (x, y - 6.55, cz)
     bpy.data.objects["hall_clock_face"].rotation_euler = (math.pi / 2, 0, 0)
-    add_box(col, "hall_hand_h", (x, y - 6.72, z + 27.6), (0.35, 0.2, 1.8), get_mat("clock_hand", "#1f242c", 0.4))
-    add_box(col, "hall_hand_m", (x + 0.9, y - 6.72, z + 27.4), (1.8, 0.2, 0.3), get_mat("clock_hand", "#1f242c", 0.4))
+    # 12 / 3 / 6 / 9 hour tick marks
+    for ang_deg in range(0, 360, 30):
+        rad_t = math.radians(ang_deg)
+        tx = x + math.sin(rad_t) * 1.92
+        tz = cz + math.cos(rad_t) * 1.92
+        tick_s = (0.2, 0.14, 0.44) if ang_deg % 90 == 0 else (0.12, 0.12, 0.24)
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(tx, y - 6.68, tz))
+        tk = bpy.context.active_object
+        tk.name = f"hall_tick_{ang_deg}"
+        tk.scale = tick_s
+        tk.rotation_euler = (0.0, rad_t, 0.0)
+        tk.data.materials.append(dark)
+        for c in list(tk.users_collection):
+            c.objects.unlink(tk)
+        col.objects.link(tk)
+    # Center pin & clock hands (pointing to ~10:10)
+    add_cyl(col, "hall_clock_pin", (x, y - 6.72, cz), 0.22, 0.22, dark, 12)
+    bpy.data.objects["hall_clock_pin"].location = (x, y - 6.72, cz)
+    bpy.data.objects["hall_clock_pin"].rotation_euler = (math.pi / 2, 0, 0)
+    # Hour hand
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x - 0.38, y - 6.76, cz + 0.38))
+    hh = bpy.context.active_object
+    hh.name = "hall_hand_h"
+    hh.scale = (0.24, 0.12, 1.25)
+    hh.rotation_euler = (0.0, math.radians(-45), 0.0)
+    hh.data.materials.append(dark)
+    for c in list(hh.users_collection):
+        c.objects.unlink(hh)
+    col.objects.link(hh)
+    # Minute hand
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(x + 0.56, y - 6.78, cz + 0.42))
+    hm = bpy.context.active_object
+    hm.name = "hall_hand_m"
+    hm.scale = (0.18, 0.12, 1.65)
+    hm.rotation_euler = (0.0, math.radians(52), 0.0)
+    hm.data.materials.append(dark)
+    for c in list(hm.users_collection):
+        c.objects.unlink(hm)
+    col.objects.link(hm)
     # Sign
     add_text_sign(col, "hall_sign", "TOWN HALL", (x, y - 9.95, z + 14.5), 1.35,
                   get_mat("hall_sign_mat", "#2b2d42", 0.5))
@@ -306,24 +347,25 @@ def build_bunting(col, p1, p2, sag=1.6, count=11):
         add_box(col, f"bunt_{p1[1]:.0f}_{i}", (pt.x, pt.y, pt.z - 0.72), (0.72, 0.1, 0.72), mat, yaw_deg=yaw)
 
 
-def build_law_board(col, pos=(-8.2, 8.8, 0), yaw_deg=18.0):
+def build_law_board(col, pos=(-3.6, 10.6, 0), yaw_deg=10.0):
     x, y, z = pos
     wood = get_mat("board_wood", "#7f5539", roughness=0.78)
     paper = get_mat("board_paper", "#fff5db", roughness=0.85)
     red = get_mat("board_red", "#c1121f", roughness=0.5)
+    ink = get_mat("board_ink", "#22223b", 0.5)
     rad = math.radians(yaw_deg)
     ca, sa = math.cos(rad), math.sin(rad)
 
     def off(lx, ly, lz):
         return (x + lx * ca - ly * sa, y + lx * sa + ly * ca, z + lz)
 
-    add_box(col, "law_post_l", off(-2.2, 0, 0), (0.45, 0.45, 6.2), wood, yaw_deg)
-    add_box(col, "law_post_r", off(2.2, 0, 0), (0.45, 0.45, 6.2), wood, yaw_deg)
-    add_box(col, "law_frame", off(0, 0, 2.7), (5.2, 0.45, 3.6), wood, yaw_deg)
-    add_box(col, "law_paper", off(0, -0.24, 3.0), (4.6, 0.1, 3.0), paper, yaw_deg)
-    add_text_sign(col, "law_t1", "TOWN LAW", off(0, -0.34, 5.25), 0.72, red, (math.pi / 2, 0, rad))
-    add_text_sign(col, "law_t2", "3 DATES\nBY 18!", off(0, -0.34, 4.05), 0.72,
-                  get_mat("board_ink", "#22223b", 0.5), (math.pi / 2, 0, rad))
+    # Tall sturdy posts elevating the sign clear above character shoulders
+    add_box(col, "law_post_l", off(-3.1, 0, 0), (0.45, 0.45, 10.4), wood, yaw_deg)
+    add_box(col, "law_post_r", off(3.1, 0, 0), (0.45, 0.45, 10.4), wood, yaw_deg)
+    add_box(col, "law_frame", off(0, 0, 6.9), (7.2, 0.5, 3.9), wood, yaw_deg)
+    add_box(col, "law_paper", off(0, -0.26, 7.25), (6.5, 0.12, 3.2), paper, yaw_deg)
+    add_text_sign(col, "law_t1", "TOWN LAW:", off(0, -0.36, 9.65), 0.85, red, (math.pi / 2, 0, rad))
+    add_text_sign(col, "law_t2", "3 DATES BY 18", off(0, -0.36, 8.2), 0.82, ink, (math.pi / 2, 0, rad))
 
 
 def setup_day_lighting_and_world(scene):
@@ -424,19 +466,54 @@ def build_town_square(story_kit_root=None):
     concrete_tex = os.path.join(tex_dir, "concrete_col.jpg")
     grass_tex = os.path.join(tex_dir, "grass_col.jpg")
 
-    plaza_mat = get_textured_mat("plaza_mat", concrete_tex, "#e8dfd1", scale=0.14, roughness=0.78)
+    mortar_mat = get_mat("cobble_mortar", "#b89574", roughness=0.92)
     grass_mat = get_textured_mat("grass_mat", grass_tex, "#6ac458", scale=0.12, roughness=0.88)
-    curb_mat = get_mat("curb_mat", "#c9c0b1", roughness=0.78)
 
-    # Ground plaza & green lawn surround
+    # Ground plaza mortar bed & green lawn surround
     add_box(col, "ground_grass", (0, 15, -0.35), (220, 220, 0.3), grass_mat)
-    add_box(col, "ground_plaza", (0, 14, -0.05), (42, 52, 0.1), plaza_mat)
-    # Decorative darker cobblestone border tiles
-    tile_a = get_mat("tile_a", "#d9c7ad", roughness=0.8)
-    for tx in range(-18, 20, 6):
-        add_box(col, f"tile_band_{tx}", (tx, 14, 0.01), (0.5, 50, 0.04), curb_mat)
-    for ty in range(-6, 36, 6):
-        add_box(col, f"tile_hband_{ty}", (0, ty, 0.01), (40, 0.5, 0.04), curb_mat)
+    add_box(col, "ground_plaza", (0, 14, -0.05), (42, 52, 0.08), mortar_mat)
+
+    # Warm colourful cobblestone pavers (grouped into 6 meshes for fast Blender sync)
+    cobble_hex = ["#f0c99e", "#e5a37b", "#f4ddb8", "#df8f7a", "#ebcb7e", "#dfb1a2"]
+    cobble_mats = [get_mat(f"cobble_{i}", h, roughness=0.72) for i, h in enumerate(cobble_hex)]
+    buckets = {i: ([], []) for i in range(len(cobble_hex))}  # (verts, faces)
+    rng = random.Random(42)
+    row_w, row_h, gap, z0, z1 = 2.0, 1.45, 0.14, 0.0, 0.06
+    for r, y in enumerate(range(-6, 30, 1)):
+        yy = -6.0 + r * row_h
+        if yy > 34.0:
+            break
+        offset = (row_w * 0.5) if (r % 2 == 1) else 0.0
+        for c_idx in range(-9, 10):
+            xx = c_idx * row_w + offset
+            if abs(xx) > 19.0:
+                continue
+            ci = rng.randrange(len(cobble_hex))
+            vs, fs = buckets[ci]
+            base = len(vs)
+            x0, x1 = xx - row_w * 0.5 + gap * 0.5, xx + row_w * 0.5 - gap * 0.5
+            y0, y1 = yy - row_h * 0.5 + gap * 0.5, yy + row_h * 0.5 - gap * 0.5
+            zt = z1 + rng.uniform(-0.008, 0.012)
+            vs.extend([
+                (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+                (x0, y0, zt), (x1, y0, zt), (x1, y1, zt), (x0, y1, zt),
+            ])
+            fs.extend([
+                (base+4, base+5, base+6, base+7),
+                (base+0, base+1, base+5, base+4),
+                (base+1, base+2, base+6, base+5),
+                (base+2, base+3, base+7, base+6),
+                (base+3, base+0, base+4, base+7),
+            ])
+    for ci, (vs, fs) in buckets.items():
+        if not vs:
+            continue
+        me = bpy.data.meshes.new(f"cobbles_{ci}")
+        me.from_pydata(vs, [], fs)
+        me.update()
+        me.materials.append(cobble_mats[ci])
+        ob = bpy.data.objects.new(f"cobbles_{ci}", me)
+        col.objects.link(ob)
 
     # Centerpiece Town Hall
     build_town_hall(col, (0, 34, 0))
@@ -448,10 +525,10 @@ def build_town_square(story_kit_root=None):
     build_shop(col, "shop_flowers", (21, -2, 0), 14, 12, 12, "#d8b4f8", "#ffffff", "#ff6b9d", yaw_deg=90)
 
     # Central fountain
-    build_fountain(col, (0, 13.5, 0))
+    build_fountain(col, (0, 14.5, 0))
 
-    # Law notice board
-    build_law_board(col, (-8.0, 9.2, 0), yaw_deg=22)
+    # Law notice board (centered & elevated so the whole sign reads cleanly)
+    build_law_board(col, (-0.35, 10.6, 0), yaw_deg=4)
 
     # Benches
     build_bench(col, "bench_l", (-9.5, 16.5, 0), yaw_deg=-55)

@@ -85,41 +85,41 @@ def main():
     town_square.build_town_square(args.story_kit)
     town_square.setup_day_lighting_and_world(scene)
 
-    # Import Noah (jax) and Emma (zoe) large in the foreground
+    # Import Noah (jax) and Emma (zoe) large in the foreground, angled toward each other & camera
     noah = avatar_loader.import_avatar(args.story_kit, "jax", name="noah", face_override="grin")
-    avatar_loader.place_avatar(noah, (-2.35, 1.5, 0.0), yaw_deg=155)
+    avatar_loader.place_avatar(noah, (-1.85, 1.2, 0.0), yaw_deg=162)
     avatar_loader.set_pose(noah, {
-        "Head": (4, 0, -16),
-        "Right Arm": (42, 0, -18),
-        "Left Arm": (-22, 0, 14),
-        "Right Leg": (10, 0, 0),
-        "Left Leg": (-10, 0, 0),
+        "Head": (2, 0, -10),
+        "Right Arm": (36, 0, -16),
+        "Left Arm": (-20, 0, 12),
+        "Right Leg": (8, 0, 0),
+        "Left Leg": (-8, 0, 0),
     })
 
-    emma = avatar_loader.import_avatar(args.story_kit, "zoe", name="emma", face_override="blushing")
-    avatar_loader.place_avatar(emma, (2.35, 2.0, 0.0), yaw_deg=-152)
+    emma = avatar_loader.import_avatar(args.story_kit, "zoe", name="emma", face_override="joy")
+    avatar_loader.place_avatar(emma, (1.85, 1.4, 0.0), yaw_deg=-160)
     avatar_loader.set_pose(emma, {
-        "Head": (2, 0, 16),
-        "Right Arm": (-18, 0, -12),
-        "Left Arm": (120, 12, 26),   # friendly wave!
+        "Head": (2, 0, 6),
+        "Right Arm": (-16, 0, -12),
+        "Left Arm": (112, 8, 34),   # friendly wave clear of face!
         "Right Leg": (-8, 0, 0),
         "Left Leg": (8, 0, 0),
     })
 
-    # Background townsfolk extras cleanly visible in the midground
+    # Background townsfolk extras cleanly visible without crowding hero faces
     mayor = avatar_loader.import_avatar(args.story_kit, "mayor", name="mayor_bg", face_override="smug")
-    avatar_loader.place_avatar(mayor, (-0.1, 8.6, 0.0), yaw_deg=180)
-    avatar_loader.set_pose(mayor, {"Right Arm": (26, 0, -10), "Left Arm": (-16, 0, 10)})
+    avatar_loader.place_avatar(mayor, (0.0, 9.6, 0.0), yaw_deg=180)
+    avatar_loader.set_pose(mayor, {"Right Arm": (24, 0, -10), "Left Arm": (-14, 0, 10)})
 
     liam = avatar_loader.import_avatar(args.story_kit, "kai", name="liam_bg", face_override="shock")
-    avatar_loader.place_avatar(liam, (5.2, 8.2, 0.0), yaw_deg=-155)
-    avatar_loader.set_pose(liam, {"Right Arm": (90, 0, -20), "Left Arm": (85, 0, 20)})
+    avatar_loader.place_avatar(liam, (5.2, 10.6, 0.0), yaw_deg=-155)
+    avatar_loader.set_pose(liam, {"Right Arm": (86, 0, -20), "Left Arm": (82, 0, 20)})
 
-    # Framing: rich vertical medium-full two-shot, faces in upper ~45%, clean space below for captions
-    cam_loc = (0.0, -12.6, 4.4)
-    cam_target = (0.0, 3.0, 4.35)
+    # Closer framing: less empty floor, characters large, full law sign + full clock face inside frame
+    cam_loc = (0.0, -8.8, 4.1)
+    cam_target = (0.0, 4.0, 5.15)
     dist = (Vector(cam_target) - Vector(cam_loc)).length
-    setup_camera(scene, cam_loc, cam_target, lens=28.0, dof_dist=dist, fstop=5.0)
+    setup_camera(scene, cam_loc, cam_target, lens=24.5, dof_dist=dist, fstop=5.6)
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     scene.render.filepath = os.path.abspath(args.out)
