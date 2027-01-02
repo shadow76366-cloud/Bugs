@@ -1,0 +1,34 @@
+{
+  "studio_name": "Bugs Blocky 3D Studio",
+  "engine": "blender_eevee",
+  "fps": 30,
+  "test_resolution": [720, 1280],
+  "final_resolution": [1080, 1920],
+  "aspect_ratio": "9:16",
+  "story_kit_branch": "story-kit",
+  "story_kit_path": "third_party/story-kit",
+  "music": {
+    "track": "third_party/story-kit/music/town_music.mp3",
+    "duck_db": 14,
+    "note": "Use quietly under every video, lower than voices. See story-kit/music/README.md for licence note."
+  },
+  "voice": {
+    "engine": "piper",
+    "speed": 1.3,
+    "preserve_pitch": true
+  },
+  "pacing": {
+    "target_shot_seconds": 1.85,
+    "min_shot_seconds": 1.5,
+    "max_shot_seconds": 2.2
+  },
+  "captions": {
+    "words_per_chunk_min": 1,
+    "words_per_chunk_max": 3,
+    "font_primary": "assets/fonts/Fredoka-var.ttf",
+    "font_fallback": "assets/fonts/Montserrat-900.ttf",
+    "vertical_anchor": 0.65,
+    "fill": "#FFFFFF",
+    "stroke": "#000000"
+  }
+}

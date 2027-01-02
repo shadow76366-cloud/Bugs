@@ -1,0 +1,31 @@
+{
+  "source": "third_party/story-kit/assets/avatars_classic (on story-kit branch; do not modify)",
+  "characters": {
+    "noah": {
+      "avatar": "jax",
+      "role": "Protagonist, turns 18 today",
+      "look": "Bright blue hoodie, blond hair, dark jeans — pops against warm sunlit town square",
+      "piper_voice_slot": "male_young_lead"
+    },
+    "emma": {
+      "avatar": "zoe",
+      "role": "Noah's childhood crush (third date)",
+      "look": "Pink sweater, pink hair with bows — strong colour contrast against Noah's blue hoodie",
+      "alternatives": ["nora", "lily", "mia", "rosa"],
+      "piper_voice_slot": "female_young_warm"
+    },
+    "liam": {
+      "avatar": "kai",
+      "role": "Noah's friend who matched with a dog",
+      "look": "Yellow hoodie, dark hair — energetic contrast to Noah and Emma",
+      "piper_voice_slot": "male_young_energetic"
+    },
+    "mayor": {
+      "avatar": "mayor",
+      "role": "Town mayor who set the three-date rule",
+      "look": "Top hat, purple vest and suit",
+      "piper_voice_slot": "male_older_pompous"
+    }
+  },
+  "extras": ["mia", "remy", "nora", "mom", "dad", "red", "ben", "ivy"]
+}
