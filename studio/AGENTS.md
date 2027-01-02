@@ -25,11 +25,17 @@ Read this file before doing any work in `studio/`.
 - **Style Inspiration Only:** Never copy characters, stories, scenes, voices, or music from the removed reference videos.
 
 ## Script & Story Rules
-- Keep user-provided scripts **word for word**—do not rewrite or drop words.
-- For the initial 20-second test video, render strictly from the start of the script through `"my childhood crush."`
+- Keep user-provided scripts **word for word**—do not rewrite, drop, or duplicate words.
+- **Exact opening script:**
+  `"In this town, everyone needs to do three dates by eighteen. You see, fail even one, and you're out. Pass all three, and you can take the mayor's job. But here's the weird part. Nobody has ever passed the third one. My name is Noah. I turn eighteen today. I've only done two. My third is Emma, my childhood crush."`
 
-## Audio & Sound Rules
+## Audio, Timing & Sound Rules
 - **Voice-over:** Generate locally with **Piper** TTS, using **distinct voices** for **Noah, Emma, Liam, and the mayor**, sped up to **1.3× without changing pitch** (e.g., ffmpeg `atempo=1.3`).
+- **Audio-driven timing (mandatory):** Time **everything** from the real sped-up (`1.3×`) voice audio:
+  - Extract **real word timestamps after** speeding up to `1.3×` (e.g., `faster-whisper` word alignment).
+  - Show every bold **1–3 word caption** exactly when its words are spoken.
+  - Drive **camera cuts, character actions, face expression changes, and sound effects** directly from each sentence's real spoken timestamps.
+- **Duration:** End the video **exactly 0.5 seconds after the last spoken word**, with **no stretching and no trailing silence** (it may be shorter than 20 seconds).
 - **Background music:** Use `third_party/story-kit/music/town_music.mp3` quietly under every video, ducked lower than the voices (note: music is not MIT-licensed; check `music/README.md`).
 - **Sound effects:** Place SFX at the right moments from `third_party/story-kit/assets/sfx/`, `skill/source/` (Henry zip), and verified free **CC0** sources for:
   - Dog bark

@@ -11,34 +11,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render_chunk:
-    name: Render frames ${{ matrix.range }}
+  prepare:
+    name: Build 1.3x Piper VO, word timestamps, and timeline
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - chunk: 1
-            range: "1-60"
-          - chunk: 2
-            range: "61-120"
-          - chunk: 3
-            range: "121-180"
-          - chunk: 4
-            range: "181-240"
-          - chunk: 5
-            range: "241-300"
-          - chunk: 6
-            range: "301-360"
-          - chunk: 7
-            range: "361-420"
-          - chunk: 8
-            range: "421-480"
-          - chunk: 9
-            range: "481-540"
-          - chunk: 10
-            range: "541-600"
+    timeout-minutes: 15
 
     steps:
       - name: Checkout main
@@ -52,22 +28,79 @@ jobs:
           mkdir -p /tmp/story_kit_ref
           git archive origin/story-kit third_party/story-kit | tar -x -C /tmp/story_kit_ref
 
+      - name: Install FFmpeg, Piper TTS, and faster-whisper
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --upgrade pip
+          python3 -m pip install piper-tts faster-whisper
+
+      - name: Build audio mix, real word timestamps, and timeline
+        run: |
+          mkdir -p /tmp/audio_bundle
+          python3 studio/scripts/build_audio.py \
+            --story-kit /tmp/story_kit_ref/third_party/story-kit \
+            --plan studio/scripts/script_20s.json \
+            --voices-dir /tmp/piper_voices \
+            --cc0-dir studio/audio/sfx_cc0 \
+            --out /tmp/audio_bundle/audio_mix.wav \
+            --words-out /tmp/audio_bundle/words.json \
+            --timeline-out /tmp/audio_bundle/timeline.json
+          cat /tmp/audio_bundle/timeline.json
+
+      - name: Upload audio and timeline bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-and-timeline
+          path: /tmp/audio_bundle/*
+          retention-days: 2
+          if-no-files-found: error
+
+  render_chunk:
+    name: Render chunk ${{ matrix.chunk }}/10
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        chunk: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Extract third_party/story-kit (read-only from story-kit branch)
+        run: |
+          git fetch --depth=1 origin story-kit:refs/remotes/origin/story-kit
+          mkdir -p /tmp/story_kit_ref
+          git archive origin/story-kit third_party/story-kit | tar -x -C /tmp/story_kit_ref
+
+      - name: Download audio-synced timeline
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-and-timeline
+          path: /tmp/audio_bundle
+
       - name: Install Blender and Xvfb
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq blender xvfb
           blender --version
 
-      - name: Render frames ${{ matrix.range }} (720x1280 @ 30fps)
+      - name: Render chunk ${{ matrix.chunk }}/10 (720x1280 @ 30fps)
         run: |
           mkdir -p /tmp/frames_chunk
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 blender -b --python-exit-code 1 \
             --python studio/scripts/render_20s.py -- \
             --story-kit /tmp/story_kit_ref/third_party/story-kit \
-            --plan studio/scripts/script_20s.json \
+            --plan /tmp/audio_bundle/timeline.json \
             --outdir /tmp/frames_chunk \
-            --res 720x1280 --samples 8 --frames ${{ matrix.range }}
-          ls /tmp/frames_chunk/frame_*.png | wc -l
+            --res 720x1280 --samples 8 \
+            --chunk-idx ${{ matrix.chunk }} --chunks 10
+          ls /tmp/frames_chunk/frame_*.png 2>/dev/null | wc -l || echo 0
 
       - name: Upload frame chunk ${{ matrix.chunk }}
         uses: actions/upload-artifact@v4
@@ -75,11 +108,11 @@ jobs:
           name: frames-chunk-${{ matrix.chunk }}
           path: /tmp/frames_chunk/frame_*.png
           retention-days: 1
-          if-no-files-found: error
+          if-no-files-found: warn
 
   assemble:
-    name: Assemble audio, captions, and MP4
-    needs: render_chunk
+    name: Assemble synced captions, audio, and MP4
+    needs: [prepare, render_chunk]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
@@ -94,14 +127,19 @@ jobs:
           git fetch --depth=1 origin story-kit:refs/remotes/origin/story-kit
           mkdir -p /tmp/story_kit_ref
           git archive origin/story-kit third_party/story-kit | tar -x -C /tmp/story_kit_ref
-          ls -la /tmp/story_kit_ref/third_party/story-kit/music/town_music.mp3
 
-      - name: Install FFmpeg, Pillow, and Piper TTS
+      - name: Install FFmpeg and Pillow
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg python3-pil
           python3 -m pip install --upgrade pip
-          python3 -m pip install piper-tts pillow
+          python3 -m pip install pillow
+
+      - name: Download audio and timeline bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: audio-and-timeline
+          path: /tmp/audio_bundle
 
       - name: Download all 10 frame chunks
         uses: actions/download-artifact@v4
@@ -110,44 +148,40 @@ jobs:
           path: /tmp/frames_raw
           merge-multiple: true
 
-      - name: Verify all 600 frames
+      - name: Verify frame count matches timeline
         run: |
+          EXPECTED=$(python3 -c "import json; print(json.load(open('/tmp/audio_bundle/timeline.json'))['total_frames'])")
           COUNT=$(ls /tmp/frames_raw/frame_*.png | wc -l)
-          echo "Total frames downloaded: $COUNT"
-          test "$COUNT" -eq 600
+          echo "Expected: $EXPECTED | Downloaded: $COUNT"
+          test "$COUNT" -eq "$EXPECTED"
 
-      - name: Build Piper voice-over (1.3x), CC0 SFX, and music mix
-        run: |
-          python3 studio/scripts/build_audio.py \
-            --story-kit /tmp/story_kit_ref/third_party/story-kit \
-            --plan studio/scripts/script_20s.json \
-            --voices-dir /tmp/piper_voices \
-            --cc0-dir studio/audio/sfx_cc0 \
-            --out /tmp/audio_mix.wav
-
-      - name: Burn bold 1-3 word captions
+      - name: Burn exact word-timestamp captions
         run: |
           mkdir -p /tmp/frames_cap
           python3 studio/scripts/burn_captions.py \
             --frames-dir /tmp/frames_raw \
             --out-dir /tmp/frames_cap \
-            --plan studio/scripts/script_20s.json \
+            --words /tmp/audio_bundle/words.json \
+            --timeline /tmp/audio_bundle/timeline.json \
             --story-kit /tmp/story_kit_ref/third_party/story-kit \
             --y 0.69
 
-      - name: Encode 20s MP4 (H.264 + AAC, faststart)
+      - name: Encode synced MP4 (exact duration, no stretching/silence)
         run: |
+          DUR=$(python3 -c "import json; print(json.load(open('/tmp/audio_bundle/timeline.json'))['duration_s'])")
+          echo "Encoding exact duration: ${DUR}s"
           ffmpeg -y -framerate 30 -i /tmp/frames_cap/frame_%04d.png \
-            -i /tmp/audio_mix.wav \
+            -i /tmp/audio_bundle/audio_mix.wav \
             -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -movflags +faststart \
-            -t 20 \
-            three_dates_20s.mp4
-          ls -lh three_dates_20s.mp4
+            -t "$DUR" \
+            three_dates_synced.mp4
+          ls -lh three_dates_synced.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 three_dates_synced.mp4
 
       - name: Upload rendered video artifact
         uses: actions/upload-artifact@v4
         with:
           name: three-dates-20s-video
-          path: three_dates_20s.mp4
+          path: three_dates_synced.mp4
           retention-days: 30
