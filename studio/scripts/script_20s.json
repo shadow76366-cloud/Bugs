@@ -1,0 +1,107 @@
+{
+  "title": "Three Dates By 18 (20s Opening)",
+  "duration_s": 20.0,
+  "fps": 30,
+  "resolution": [720, 1280],
+  "script_exact": "In this town, everyone needs to do three dates by eighteen. You see, fail even one, and you're out. Pass all three, and you can take the mayor's job. But here's the weird part. Nobody has ever passed the third one.Rumour says passing all three lets you take the mayor's job. My name is Noah. I turn eighteen today. I've only done two. My third is Emma, my childhood crush.",
+  "piper_voices": {
+    "noah": {
+      "model": "en_US-ryan-medium",
+      "hf_path": "en/en_US/ryan/medium/en_US-ryan-medium"
+    },
+    "emma": {
+      "model": "en_US-lessac-medium",
+      "hf_path": "en/en_US/lessac/medium/en_US-lessac-medium"
+    },
+    "liam": {
+      "model": "en_US-bryce-medium",
+      "hf_path": "en/en_US/bryce/medium/en_US-bryce-medium"
+    },
+    "mayor": {
+      "model": "en_US-john-medium",
+      "hf_path": "en/en_US/john/medium/en_US-john-medium"
+    }
+  },
+  "shots": [
+    {
+      "id": 1, "start": 0.0, "end": 2.0,
+      "cam_from": [0.0, -8.8, 4.1], "cam_to": [0.0, -7.8, 4.25],
+      "tgt_from": [0.0, 4.0, 5.15], "tgt_to": [0.0, 4.0, 5.35],
+      "lens": 24.5,
+      "noah_face": "grin", "emma_face": "joy", "mayor_face": "smug", "liam_face": "shock",
+      "sfx": "ui_pop_0.wav"
+    },
+    {
+      "id": 2, "start": 2.0, "end": 4.0,
+      "cam_from": [-3.6, -5.2, 4.4], "cam_to": [-2.8, -4.4, 4.35],
+      "tgt_from": [-0.35, 10.6, 8.8], "tgt_to": [-0.35, 10.6, 8.8],
+      "lens": 34.0,
+      "noah_face": "neutral", "emma_face": "happy", "mayor_face": "smug", "liam_face": "worried",
+      "sfx": "whoosh_0.wav"
+    },
+    {
+      "id": 3, "start": 4.0, "end": 6.0,
+      "cam_from": [5.8, -4.2, 3.6], "cam_to": [4.9, -3.5, 3.7],
+      "tgt_from": [4.6, 10.2, 3.8], "tgt_to": [4.6, 10.2, 3.8],
+      "lens": 38.0,
+      "noah_face": "worried", "emma_face": "worried", "mayor_face": "evil", "liam_face": "shock",
+      "sfx": "hit_soft_light_0.wav"
+    },
+    {
+      "id": 4, "start": 6.0, "end": 8.2,
+      "cam_from": [-0.2, 2.2, 4.2], "cam_to": [-0.1, 3.4, 4.25],
+      "tgt_from": [0.0, 9.6, 4.3], "tgt_to": [0.0, 9.6, 4.35],
+      "lens": 38.0,
+      "noah_face": "sus", "emma_face": "sus", "mayor_face": "smug", "liam_face": "worried",
+      "sfx": "whoosh_1.wav"
+    },
+    {
+      "id": 5, "start": 8.2, "end": 10.2,
+      "cam_from": [-2.8, -4.8, 3.9], "cam_to": [-2.2, -3.6, 4.0],
+      "tgt_from": [-1.85, 1.2, 3.8], "tgt_to": [-1.85, 1.2, 3.9],
+      "lens": 36.0,
+      "noah_face": "sus", "emma_face": "worried", "mayor_face": "smug", "liam_face": "worried",
+      "sfx": "ui_pop_2.wav"
+    },
+    {
+      "id": 6, "start": 10.2, "end": 12.2,
+      "cam_from": [1.8, -7.8, 3.3], "cam_to": [1.2, -7.0, 3.5],
+      "tgt_from": [0.0, 9.6, 4.2], "tgt_to": [0.0, 9.6, 4.3],
+      "lens": 35.0,
+      "noah_face": "shock", "emma_face": "shock", "mayor_face": "grin", "liam_face": "shock",
+      "sfx": "whoosh_0.wav"
+    },
+    {
+      "id": 7, "start": 12.2, "end": 14.2,
+      "cam_from": [-1.85, -3.6, 4.15], "cam_to": [-1.85, -2.8, 4.2],
+      "tgt_from": [-1.85, 1.2, 4.0], "tgt_to": [-1.85, 1.2, 4.05],
+      "lens": 40.0,
+      "noah_face": "happy", "emma_face": "happy", "mayor_face": "smug", "liam_face": "happy",
+      "sfx": "ui_pop_0.wav"
+    },
+    {
+      "id": 8, "start": 14.2, "end": 16.0,
+      "cam_from": [-4.4, -3.4, 3.8], "cam_to": [-3.6, -2.6, 3.9],
+      "tgt_from": [-1.85, 1.2, 3.8], "tgt_to": [-1.85, 1.2, 3.85],
+      "lens": 36.0,
+      "noah_face": "joy", "emma_face": "happy", "mayor_face": "neutral", "liam_face": "happy",
+      "sfx": "ui_confirm_0.wav"
+    },
+    {
+      "id": 9, "start": 16.0, "end": 18.0,
+      "cam_from": [0.2, -5.6, 3.8], "cam_to": [0.4, -4.6, 3.9],
+      "tgt_from": [1.85, 1.4, 3.9], "tgt_to": [1.85, 1.4, 4.0],
+      "lens": 36.0,
+      "noah_face": "grin", "emma_face": "joy", "mayor_face": "smug", "liam_face": "happy",
+      "sfx": "whoosh_1.wav"
+    },
+    {
+      "id": 10, "start": 18.0, "end": 20.0,
+      "cam_from": [0.0, -7.8, 4.1], "cam_to": [0.0, -6.5, 4.15],
+      "tgt_from": [0.0, 1.3, 3.8], "tgt_to": [0.0, 1.3, 3.9],
+      "lens": 28.0,
+      "noah_face": "blushing", "emma_face": "blushing", "mayor_face": "smug", "liam_face": "joy",
+      "sfx": "ui_confirm_1.wav"
+    }
+  ]
+}
