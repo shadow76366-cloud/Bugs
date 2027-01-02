@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           python3 -m pip install --upgrade pip
-          python3 -m pip install piper-tts faster-whisper
+          python3 -m pip install piper-tts "faster-whisper==1.1.1" "av==13.1.0" requests
 
       - name: Build audio mix, real word timestamps, and timeline
         run: |
