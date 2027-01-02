@@ -6,10 +6,82 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: render-20s
+  cancel-in-progress: false
+
 jobs:
-  render:
+  render_chunk:
+    name: Render frames ${{ matrix.range }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - chunk: 1
+            range: "1-60"
+          - chunk: 2
+            range: "61-120"
+          - chunk: 3
+            range: "121-180"
+          - chunk: 4
+            range: "181-240"
+          - chunk: 5
+            range: "241-300"
+          - chunk: 6
+            range: "301-360"
+          - chunk: 7
+            range: "361-420"
+          - chunk: 8
+            range: "421-480"
+          - chunk: 9
+            range: "481-540"
+          - chunk: 10
+            range: "541-600"
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Extract third_party/story-kit (read-only from story-kit branch)
+        run: |
+          git fetch --depth=1 origin story-kit:refs/remotes/origin/story-kit
+          mkdir -p /tmp/story_kit_ref
+          git archive origin/story-kit third_party/story-kit | tar -x -C /tmp/story_kit_ref
+
+      - name: Install Blender and Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender xvfb
+          blender --version
+
+      - name: Render frames ${{ matrix.range }} (720x1280 @ 30fps)
+        run: |
+          mkdir -p /tmp/frames_chunk
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 blender -b --python-exit-code 1 \
+            --python studio/scripts/render_20s.py -- \
+            --story-kit /tmp/story_kit_ref/third_party/story-kit \
+            --plan studio/scripts/script_20s.json \
+            --outdir /tmp/frames_chunk \
+            --res 720x1280 --samples 8 --frames ${{ matrix.range }}
+          ls /tmp/frames_chunk/frame_*.png | wc -l
+
+      - name: Upload frame chunk ${{ matrix.chunk }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-chunk-${{ matrix.chunk }}
+          path: /tmp/frames_chunk/frame_*.png
+          retention-days: 1
+          if-no-files-found: error
+
+  assemble:
+    name: Assemble audio, captions, and MP4
+    needs: render_chunk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     steps:
       - name: Checkout main
@@ -24,13 +96,25 @@ jobs:
           git archive origin/story-kit third_party/story-kit | tar -x -C /tmp/story_kit_ref
           ls -la /tmp/story_kit_ref/third_party/story-kit/music/town_music.mp3
 
-      - name: Install Blender, FFmpeg, Xvfb, Pillow, and Piper TTS
+      - name: Install FFmpeg, Pillow, and Piper TTS
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq blender ffmpeg xvfb python3-pil
-          blender --version
+          sudo apt-get install -y -qq ffmpeg python3-pil
           python3 -m pip install --upgrade pip
           python3 -m pip install piper-tts pillow
+
+      - name: Download all 10 frame chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-chunk-*
+          path: /tmp/frames_raw
+          merge-multiple: true
+
+      - name: Verify all 600 frames
+        run: |
+          COUNT=$(ls /tmp/frames_raw/frame_*.png | wc -l)
+          echo "Total frames downloaded: $COUNT"
+          test "$COUNT" -eq 600
 
       - name: Build Piper voice-over (1.3x), CC0 SFX, and music mix
         run: |
@@ -41,29 +125,9 @@ jobs:
             --cc0-dir studio/audio/sfx_cc0 \
             --out /tmp/audio_mix.wav
 
-      - name: Render 600 frames (720x1280 @ 30fps) in Blender EEVEE (2 parallel workers)
-        run: |
-          mkdir -p /tmp/frames_raw /tmp/frames_cap
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 blender -b --python-exit-code 1 \
-            --python studio/scripts/render_20s.py -- \
-            --story-kit /tmp/story_kit_ref/third_party/story-kit \
-            --plan studio/scripts/script_20s.json \
-            --outdir /tmp/frames_raw \
-            --res 720x1280 --samples 8 --frames 1-300 &
-          P1=$!
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 blender -b --python-exit-code 1 \
-            --python studio/scripts/render_20s.py -- \
-            --story-kit /tmp/story_kit_ref/third_party/story-kit \
-            --plan studio/scripts/script_20s.json \
-            --outdir /tmp/frames_raw \
-            --res 720x1280 --samples 8 --frames 301-600 &
-          P2=$!
-          wait $P1
-          wait $P2
-          ls /tmp/frames_raw/frame_*.png | wc -l
-
       - name: Burn bold 1-3 word captions
         run: |
+          mkdir -p /tmp/frames_cap
           python3 studio/scripts/burn_captions.py \
             --frames-dir /tmp/frames_raw \
             --out-dir /tmp/frames_cap \
